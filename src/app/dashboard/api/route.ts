@@ -1,10 +1,19 @@
 import { validateInfoDocument, infoText } from '../../data/info-document'
+import { isProjectPlatform, normalizeProjectPlatforms, type ProjectPlatform } from '../../data/platforms'
 import { env } from 'cloudflare:workers'
 import { getSettings } from '../../server/content'
 import { authorizeDashboard } from '../../server/dashboard-auth'
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers })
+
+function parsePlatformsInput(value: unknown, message: string): ProjectPlatform[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > 10 || value.some(item => !isProjectPlatform(item))) {
+    throw new Error(message)
+  }
+  return normalizeProjectPlatforms(value)
+}
 
 export async function GET(request: Request) {
   if (!await authorizeDashboard(request)) return json({ error: 'Sign in to manage this site.' }, 401)
@@ -63,9 +72,10 @@ export async function POST(request: Request) {
         const description = field('description', 2000)
         if (typeof row.hidden !== 'boolean' || !Array.isArray(row.technologies) || row.technologies.length > 30 || row.technologies.some(item => typeof item !== 'string' || !item.trim() || item.length > 80)) throw new Error(`Invalid settings for ${title}.`)
         const technologies = JSON.stringify([...new Set(row.technologies.map((item: string) => item.trim()))])
+        const platforms = JSON.stringify(parsePlatformsInput(row.platforms, `Invalid platforms for ${title}.`))
         statements.push(row.isNew === true
-          ? env.DB.prepare('INSERT INTO projects (id,title,url,year,description,technologies,hidden,position) VALUES (?,?,?,?,?,?,?,?)').bind(id,title,url,year,description,technologies,Number(row.hidden),position++)
-          : env.DB.prepare("UPDATE projects SET title=?,url=?,year=?,description=?,technologies=?,hidden=?,position=?,updated_at=datetime('now') WHERE id=?").bind(title,url,year,description,technologies,Number(row.hidden),position++,id))
+          ? env.DB.prepare('INSERT INTO projects (id,title,url,year,description,technologies,platforms,hidden,position) VALUES (?,?,?,?,?,?,?,?,?)').bind(id,title,url,year,description,technologies,platforms,Number(row.hidden),position++)
+          : env.DB.prepare("UPDATE projects SET title=?,url=?,year=?,description=?,technologies=?,platforms=?,hidden=?,position=?,updated_at=datetime('now') WHERE id=?").bind(title,url,year,description,technologies,platforms,Number(row.hidden),position++,id))
       }
       if (statements.length) await env.DB.batch(statements)
       return json({ ok: true })
@@ -85,15 +95,16 @@ export async function POST(request: Request) {
       if (!Array.isArray(body.technologies) || body.technologies.length > 30 || body.technologies.some(value => typeof value !== 'string' || !value.trim() || value.length > 80)) return json({ error: 'Use up to 30 technology names, each under 80 characters.' }, 400)
       if (typeof body.hidden !== 'boolean') return json({ error: 'Invalid visibility.' }, 400)
       const technologies = JSON.stringify([...new Set((body.technologies as string[]).map(value => value.trim()))])
+      const platforms = JSON.stringify(parsePlatformsInput(body.platforms, 'Invalid platforms. Use web, macos, or ios.'))
       if (body.id === null) {
         const id = `project:${crypto.randomUUID()}`
-        await env.DB.prepare('INSERT INTO projects (id,title,url,year,description,technologies,hidden,position) VALUES (?,?,?,?,?,?,?,(SELECT COALESCE(MAX(position),-1)+1 FROM projects))')
-          .bind(id,title,url,year,description,technologies,Number(body.hidden)).run()
+        await env.DB.prepare('INSERT INTO projects (id,title,url,year,description,technologies,platforms,hidden,position) VALUES (?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(position),-1)+1 FROM projects))')
+          .bind(id,title,url,year,description,technologies,platforms,Number(body.hidden)).run()
         return json({ ok: true, id }, 201)
       }
       const id = string('id', 200, true)
-      const result = await env.DB.prepare("UPDATE projects SET title=?,url=?,year=?,description=?,technologies=?,hidden=?,updated_at=datetime('now') WHERE id=?")
-        .bind(title,url,year,description,technologies,Number(body.hidden),id).run()
+      const result = await env.DB.prepare("UPDATE projects SET title=?,url=?,year=?,description=?,technologies=?,platforms=?,hidden=?,updated_at=datetime('now') WHERE id=?")
+        .bind(title,url,year,description,technologies,platforms,Number(body.hidden),id).run()
       return result.meta.changes ? json({ ok: true, id }) : json({ error: 'Project not found.' }, 404)
     }
     if (body.type === 'info') {

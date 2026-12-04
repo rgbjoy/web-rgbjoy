@@ -92,6 +92,11 @@ export function GET() {
                               },
                               category: string,
                               status: { type: 'string', enum: ['live', 'wip', 'archived'] },
+                              platforms: {
+                                type: 'array',
+                                description: 'Projects only: platforms the project ships for.',
+                                items: { type: 'string', enum: ['web', 'macos', 'ios'] },
+                              },
                               technologies: strings,
                               keywords: strings,
                             },

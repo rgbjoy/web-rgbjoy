@@ -16,7 +16,7 @@ export function PortfolioProvider({ entries, info, children }: { entries: Catalo
 export function usePortfolio() {
   const entries = useContext(PortfolioContext)
   return {
-    projects: entries.flatMap((entry) => entry.kind === 'project' ? [{ title: entry.title, href: entry.url, year: entry.year, description: entry.description ?? undefined, tech: entry.technologies }] : []),
+    projects: entries.flatMap((entry) => entry.kind === 'project' ? [{ title: entry.title, href: entry.url, year: entry.year, description: entry.description ?? undefined, tech: entry.technologies, platforms: entry.platforms }] : []),
     experiments: catalogExperiments(entries),
   }
 }

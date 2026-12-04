@@ -1,5 +1,10 @@
 import { EXPERIMENTS } from './experiments'
 import { LINKS } from './links'
+import {
+  PROJECT_PLATFORM_LABELS,
+  PROJECT_PLATFORM_SHORT_LABELS,
+  type ProjectPlatform,
+} from './platforms'
 import { SITE } from './site'
 
 export const PUBLIC_PROFILE = {
@@ -32,6 +37,7 @@ export type CatalogEntry = (typeof EXPERIMENT_CATALOG)[number] | {
   description: string | null
   year: string
   technologies: string[]
+  platforms: ProjectPlatform[]
   keywords: string[]
 }
 
@@ -44,6 +50,9 @@ export function searchCatalog(query: string, kind: 'project' | 'experiment' | un
       entry.url,
       entry.description,
       ...entry.technologies,
+      ...(entry.kind === 'project'
+        ? entry.platforms.flatMap((platform) => [platform, PROJECT_PLATFORM_LABELS[platform]])
+        : []),
       ...entry.keywords,
       entry.kind === 'experiment' ? entry.category : entry.year,
     ]
@@ -81,6 +90,9 @@ export function catalogMarkdown(entries: CatalogEntry[], description: string = S
       entry.kind === 'project'
         ? `Type: project. Year / status: ${entry.year}.`
         : `Type: experiment. Category: ${entry.category}. Status: ${entry.status}.`,
+      ...(entry.kind === 'project' && entry.platforms.length
+        ? [`Platforms: ${entry.platforms.map((platform) => PROJECT_PLATFORM_SHORT_LABELS[platform]).join(', ')}.`]
+        : []),
       ...(entry.technologies.length ? [`Technologies: ${entry.technologies.join(', ')}.`] : []),
       '',
     ]),

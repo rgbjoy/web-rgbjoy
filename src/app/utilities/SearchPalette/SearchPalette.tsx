@@ -10,6 +10,7 @@ import {
   type Experiment,
 } from "../../data/experiments"
 import { LINKS, linkSearchText, type SiteLink } from "../../data/links"
+import { PROJECT_PLATFORM_LABELS } from "../../data/platforms"
 import { closePalette, togglePalette, usePaletteOpen } from "./paletteState"
 import styles from "./SearchPalette.module.css"
 
@@ -31,7 +32,13 @@ function makeIndex(projects: PortfolioProject[], experiments: Experiment[]): Ent
     title: project.title,
     meta: project.year,
     external: true,
-    haystack: [project.title, project.year, project.description ?? "", ...project.tech]
+    haystack: [
+      project.title,
+      project.year,
+      project.description ?? "",
+      ...project.tech,
+      ...project.platforms.flatMap((platform) => [platform, PROJECT_PLATFORM_LABELS[platform]]),
+    ]
       .join(" ")
       .toLowerCase(),
   })),

@@ -19,7 +19,9 @@ import { flushSync } from "react-dom"
 
 import type { Experiment } from "./data/experiments"
 import { LINKS, type SiteLink } from "./data/links"
+import { PROJECT_PLATFORM_LABELS, type ProjectPlatform } from "./data/platforms"
 import { SITE } from "./data/site"
+import { PlatformIcon } from "./utilities/PlatformIcon"
 import { AskAboutWork } from "./utilities/AskAboutWork/AskAboutWork"
 import { useDismissed } from "./utilities/useDismissed"
 import { ContactDialog } from "./utilities/contact/ContactDialog"
@@ -708,6 +710,7 @@ function IndexCycle({
               href={project.href}
               title={project.title}
               note={project.year}
+              platforms={project.platforms}
               description={project.description}
               tech={project.tech}
             />
@@ -788,6 +791,7 @@ function IndexRow({
   href,
   title,
   note,
+  platforms,
   description,
   detail,
   tech,
@@ -798,6 +802,7 @@ function IndexRow({
   title: string
   /** Set beside the title, small: a project's year, an experiment's group. */
   note?: string
+  platforms?: ProjectPlatform[]
   description?: string
   /** Plain one-line text where a row has no description to open. */
   detail?: string
@@ -813,7 +818,28 @@ function IndexRow({
       {external ? (
         <ArrowUpRight className={styles.rowExternal} size={16} strokeWidth={1.5} aria-hidden />
       ) : null}
-      {note ? <span className={styles.rowNote}>{note}</span> : null}
+      {note || (platforms && platforms.length > 0) ? (
+        <span className={styles.rowMeta}>
+          {note ? <span className={styles.rowNote}>{note}</span> : null}
+          {platforms && platforms.length > 0 ? (
+            <span className={styles.rowPlatforms}>
+              {platforms.map((platform, index) => (
+                <span key={platform} className={styles.platformIcon}>
+                  <PlatformIcon platform={platform} size={13} strokeWidth={1.65} aria-hidden="true" />
+                  <span className={styles.srOnly}>
+                    {index > 0 || note
+                      ? `, ${PROJECT_PLATFORM_LABELS[platform]}`
+                      : ` ${PROJECT_PLATFORM_LABELS[platform]}`}
+                  </span>
+                  <span className={styles.platformTooltip} aria-hidden="true">
+                    {PROJECT_PLATFORM_LABELS[platform]}
+                  </span>
+                </span>
+              ))}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </>
   )
   const linkProps = {

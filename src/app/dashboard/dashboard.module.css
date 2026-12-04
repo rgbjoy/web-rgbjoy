@@ -63,6 +63,11 @@
 
 .editor .checkbox { margin: 16px 0; gap: 10px; min-height: 40px; }
 .editor .checkbox label { display: block; margin: 0; cursor: pointer; }
+.editor .platformGroup { margin: 16px 0; }
+.editor .platformGroup legend { padding: 0; margin-bottom: 8px; }
+.platformOptions { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.platformOption { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.editor .platformOption label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
 .dashboard .checkboxControl { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 5px; }
 .dashboard .checkboxControl[data-state=checked] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .checkboxIndicator { display: flex; align-items: center; justify-content: center; }

@@ -1,7 +1,9 @@
 import { EXPERIMENT_CATALOG, type CatalogEntry } from './catalog'
 import { EXPERIMENTS, type Experiment } from './experiments'
+import type { ProjectPlatform } from './platforms'
 
 export type { CatalogEntry } from './catalog'
+export type { ProjectPlatform } from './platforms'
 
 export type ContentSetting = { id: string; hidden: number; title: string; description: string }
 export type SeoSetting = { path: string; title: string; description: string }
@@ -26,6 +28,6 @@ export function applyContentSettings(settings: ContentSetting[], includeHidden =
 
 export type StoredProject = {
   id: string; title: string; url: string; year: string; description: string;
-  technologies: string[]; hidden: number; position: number
+  technologies: string[]; platforms: ProjectPlatform[]; hidden: number; position: number
 }
 export type SiteInfo = { body?: string | null; author: string; email: string; lead: string; invite: string; link_label: string; available_for_work: number }

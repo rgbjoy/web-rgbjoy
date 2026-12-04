@@ -1,4 +1,5 @@
 import { PUBLIC_PROFILE, type CatalogEntry } from './catalog'
+import { PROJECT_PLATFORM_SHORT_LABELS } from './platforms'
 import { SITE } from './site'
 
 export const SITE_STRUCTURED_DATA = {
@@ -50,7 +51,13 @@ export function directoryStructuredData(entries: CatalogEntry[]) { return {
         name: entry.title,
         url: entry.url,
         ...(entry.description ? { description: entry.description } : {}),
-        keywords: [...entry.technologies, ...entry.keywords],
+        keywords: [
+          ...entry.technologies,
+          ...(entry.kind === 'project'
+            ? entry.platforms.map((platform) => PROJECT_PLATFORM_SHORT_LABELS[platform])
+            : []),
+          ...entry.keywords,
+        ],
       },
     })),
   },

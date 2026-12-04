@@ -16,7 +16,7 @@ const initialCatalog = await getPublicCatalog()
 test('an empty CMS project table publishes no fallback projects', async () => {
   const projects = database.query('SELECT * FROM projects').all() as {
     id: string; title: string; url: string; year: string; description: string;
-    technologies: string; hidden: number; position: number; updated_at: string
+    technologies: string; platforms: string; hidden: number; position: number; updated_at: string
   }[]
   try {
     database.exec('DELETE FROM projects')
@@ -28,9 +28,9 @@ test('an empty CMS project table publishes no fallback projects', async () => {
       for (const project of projects) expect(text).not.toContain(`](${project.url})`)
     }
   } finally {
-    const restore = database.query('INSERT INTO projects (id,title,url,year,description,technologies,hidden,position,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    const restore = database.query('INSERT INTO projects (id,title,url,year,description,technologies,platforms,hidden,position,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
     database.transaction(() => {
-      for (const project of projects) restore.run(project.id, project.title, project.url, project.year, project.description, project.technologies, project.hidden, project.position, project.updated_at)
+      for (const project of projects) restore.run(project.id, project.title, project.url, project.year, project.description, project.technologies, project.platforms, project.hidden, project.position, project.updated_at)
     })()
   }
 })
@@ -83,6 +83,7 @@ describe('public portfolio discovery', () => {
     expect(initialCatalog.find((entry) => entry.title === 'oib.beer')?.description).toBeNull()
     expect(initialCatalog.find((entry) => entry.title === 'golfisweird.com')).toMatchObject({
       year: 'Coming soon',
+      platforms: [],
     })
     expect(initialCatalog.find((entry) => entry.title === 'Island Generator')).toMatchObject({
       status: 'wip',
@@ -183,20 +184,25 @@ test('dashboard creates, edits, hides and deletes D1 projects and saves Info', a
   const oldInfo = await getInfo()
   let id = ''
   try {
-    const project = { type: 'project', id: null, title: 'A new project', url: 'https://example.com/new', year: '2027', description: 'Created through the dashboard.', technologies: ['TypeScript'], hidden: false }
+    const project = { type: 'project', id: null, title: 'A new project', url: 'https://example.com/new', year: '2027', description: 'Created through the dashboard.', technologies: ['TypeScript'], platforms: ['ios', 'web', 'ios'], hidden: false }
     expect((await write({ ...project, url: 'javascript:alert(1)' })).status).toBe(400)
+    expect((await write({ ...project, platforms: ['android'] })).status).toBe(400)
     expect((await write(project, 'https://evil.example')).status).toBe(403)
     const created = await write(project)
     expect(created.status).toBe(201)
     id = ((await created.json()) as { id: string }).id
-    const listing = await (await GET(new Request('https://rgbjoy.com/api/catalog?q=new%20project'))).json() as { entries: { id: string }[] }
-    expect(listing.entries.some(entry => entry.id === id)).toBe(true)
-    expect(await (await getPrompt()).text()).toContain('https://example.com/new')
-    expect((await write({ ...project, id, title: 'Revised project', hidden: true })).status).toBe(200)
+    const listing = await (await GET(new Request('https://rgbjoy.com/api/catalog?q=new%20project'))).json() as { entries: { id: string; platforms?: string[] }[] }
+    expect(listing.entries.find(entry => entry.id === id)?.platforms).toEqual(['web', 'ios'])
+    const byPlatform = await (await GET(new Request('https://rgbjoy.com/api/catalog?q=ios&kind=project'))).json() as { entries: { id: string }[] }
+    expect(byPlatform.entries.some(entry => entry.id === id)).toBe(true)
+    const promptText = await (await getPrompt()).text()
+    expect(promptText).toContain('https://example.com/new')
+    expect(promptText).toContain('Platforms: Web, iOS.')
+    expect((await write({ ...project, id, title: 'Revised project', platforms: ['macos'], hidden: true })).status).toBe(200)
     const hidden = await (await GET(new Request('https://rgbjoy.com/api/catalog'))).json() as { entries: { id: string }[] }
     expect(hidden.entries.some(entry => entry.id === id)).toBe(false)
-    const admin = await (await dashboard(new Request('https://rgbjoy.com/dashboard/api', { headers: { Cookie: cookie } }))).json() as { projects: { id: string; hidden: number }[] }
-    expect(admin.projects.find(project => project.id === id)?.hidden).toBe(1)
+    const admin = await (await dashboard(new Request('https://rgbjoy.com/dashboard/api', { headers: { Cookie: cookie } }))).json() as { projects: { id: string; hidden: number; platforms: string[] }[] }
+    expect(admin.projects.find(project => project.id === id)).toMatchObject({ hidden: 1, platforms: ['macos'] })
     expect((await write({ type: 'delete-project', id })).status).toBe(200)
     expect((await write({ ...project, id })).status).toBe(404)
     expect(oldInfo.available_for_work).toBe(1)
@@ -325,13 +331,15 @@ test('Projects tab saves edits together and rejects invalid batches without part
   testEnv.DASHBOARD_SESSION_SECRET = 'test-session-secret-thirty-two-characters-long'
   const cookie = `${SESSION_COOKIE}=${await createSession()}`
   const save = (projects: unknown[]) => POST(new Request('https://rgbjoy.com/dashboard/api', { method: 'POST', headers: { Cookie: cookie, Origin: 'https://rgbjoy.com', 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'projects', projects }) }))
-  const project = { id: 'project:batch-test', isNew: true, title: 'Batch project', url: 'https://example.com', year: '2026', description: '', technologies: [], hidden: false }
+  const project = { id: 'project:batch-test', isNew: true, title: 'Batch project', url: 'https://example.com', year: '2026', description: '', technologies: [], platforms: ['macos', 'web'], hidden: false }
   try {
     expect((await save([project, { ...project, id: 'project:bad', url: 'javascript:bad' }])).status).toBe(400)
+    expect((await save([project, { ...project, id: 'project:bad-platform', platforms: ['windows'] }])).status).toBe(400)
     expect(database.query('SELECT id FROM projects WHERE id=?').get(project.id)).toBeNull()
     expect((await save([project])).status).toBe(200)
-    expect((await save([{ ...project, isNew: false, hidden: true }])).status).toBe(200)
-    expect(database.query('SELECT hidden FROM projects WHERE id=?').get(project.id)).toEqual({ hidden: 1 })
+    expect(database.query('SELECT platforms FROM projects WHERE id=?').get(project.id)).toEqual({ platforms: '["web","macos"]' })
+    expect((await save([{ ...project, isNew: false, platforms: ['ios'], hidden: true }])).status).toBe(200)
+    expect(database.query('SELECT hidden, platforms FROM projects WHERE id=?').get(project.id)).toEqual({ hidden: 1, platforms: '["ios"]' })
     const second = { ...project, id: 'project:batch-test-2', title: 'Second project' }
     expect((await save([second, { ...project, isNew: false }])).status).toBe(200)
     expect(database.query('SELECT id, position FROM projects WHERE id IN (?,?) ORDER BY position').all(project.id, second.id)).toEqual([{ id: second.id, position: 0 }, { id: project.id, position: 1 }])

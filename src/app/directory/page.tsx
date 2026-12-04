@@ -2,6 +2,7 @@ import { getPublicCatalog, getSeo, getInfo } from "../server/content"
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PUBLIC_PROFILE } from '../data/catalog'
+import { PROJECT_PLATFORM_SHORT_LABELS } from '../data/platforms'
 import { directoryStructuredData, serializeJsonLd } from '../data/structured-data'
 import styles from './page.module.css'
 
@@ -33,10 +34,17 @@ export default async function DirectoryPage() {
               </h3>
               <p>{entry.description ?? 'No description has been published for this project.'}</p>
               <p className={styles.details}>
-                {entry.kind === 'project'
-                  ? entry.year
-                  : `${entry.category} · ${entry.status}`}
-                {entry.technologies.length > 0 && ` · ${entry.technologies.join(', ')}`}
+                {[
+                  ...(entry.kind === 'project'
+                    ? [
+                        entry.year,
+                        ...entry.platforms.map((platform) => PROJECT_PLATFORM_SHORT_LABELS[platform]),
+                      ]
+                    : [entry.category, entry.status]),
+                  entry.technologies.join(', '),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             </article>
           ))}

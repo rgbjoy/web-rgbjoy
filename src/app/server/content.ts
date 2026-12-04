@@ -2,6 +2,7 @@ import { SITE } from "../data/site"
 import { env } from 'cloudflare:workers'
 import { cache } from 'react'
 import { applyContentSettings, type ContentSetting, type SeoSetting, type StoredProject, type SiteInfo, type CatalogEntry } from '../data/content'
+import { parseProjectPlatforms } from '../data/platforms'
 
 async function readSettings() {
   const [content, seo, projects, info, media] = await env.DB.batch([
@@ -15,7 +16,7 @@ async function readSettings() {
   return {
     media: media.results as { kind: 'icon' | 'social'; version: string }[],
     content: content.results as ContentSetting[], seo: seo.results as SeoSetting[],
-    projects: (projects.results as (Omit<StoredProject, 'technologies'> & { technologies: string })[]).map(row => ({ ...row, technologies: JSON.parse(row.technologies) as string[] })),
+    projects: (projects.results as (Omit<StoredProject, 'technologies' | 'platforms'> & { technologies: string; platforms?: string | null })[]).map(row => ({ ...row, technologies: JSON.parse(row.technologies) as string[], platforms: parseProjectPlatforms(row.platforms) })),
     info: info.results[0] as SiteInfo,
   }
 }
@@ -29,7 +30,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
   const state = await env.DB.prepare('SELECT revision FROM content_revision WHERE id = 1').first<{ revision: number }>()
   if (!state) throw new Error('Content revision is missing; apply D1 migrations')
   let storage: Cache | undefined
-  const key = new Request(new URL(`/__content-cache/schema-2/${state.revision}`, env.MEDIA_PUBLIC_URL))
+  const key = new Request(new URL(`/__content-cache/schema-3/${state.revision}`, env.MEDIA_PUBLIC_URL))
   try {
     // A named cache is internal, separate from public HTTP response caching.
     storage = await caches.open('rgbjoy-content-v1')
@@ -50,7 +51,7 @@ export async function getPublicCatalog(snapshot?: Settings): Promise<CatalogEntr
   return [
     ...settings.projects.filter(project => !project.hidden).map(project => ({
       id: project.id, kind: 'project' as const, title: project.title, url: project.url,
-      year: project.year, description: project.description || null, technologies: project.technologies, keywords: [],
+      year: project.year, description: project.description || null, technologies: project.technologies, platforms: project.platforms, keywords: [],
     })),
     ...applyContentSettings(settings.content),
   ]
