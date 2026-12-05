@@ -713,6 +713,7 @@ function IndexCycle({
               platforms={project.platforms}
               description={project.description}
               tech={project.tech}
+              visit
             />
           ))}
         </section>
@@ -795,6 +796,7 @@ function IndexRow({
   description,
   detail,
   tech,
+  visit,
 }: {
   rowKey: string
   clone: boolean
@@ -807,17 +809,16 @@ function IndexRow({
   /** Plain one-line text where a row has no description to open. */
   detail?: string
   tech?: string[]
+  /** A "Visit website" button under the text, for rows that go off-site. */
+  visit?: boolean
 }) {
   const descriptionId = useId()
-  const external = /^[a-z]+:/i.test(href)
   const internal = href.startsWith("/")
+  const web = href.startsWith("http")
 
   const label = (
     <>
       <span className={styles.rowTitle}>{title}</span>
-      {external ? (
-        <ArrowUpRight className={styles.rowExternal} size={16} strokeWidth={1.5} aria-hidden />
-      ) : null}
       {note || (platforms && platforms.length > 0) ? (
         <span className={styles.rowMeta}>
           {note ? <span className={styles.rowNote}>{note}</span> : null}
@@ -857,7 +858,7 @@ function IndexRow({
           </Link>
         ) : (
           // mailto: opens a mail client rather than a tab, so it skips target/rel.
-          <a href={href} {...linkProps} {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+          <a href={href} {...linkProps} {...(web ? { target: "_blank", rel: "noreferrer" } : {})}>
             {label}
           </a>
         )}
@@ -877,6 +878,19 @@ function IndexRow({
               </span>
             ))}
           </p>
+        ) : null}
+        {visit && web ? (
+          <a
+            href={href}
+            className={styles.visit}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Visit ${title} website`}
+            tabIndex={clone ? -1 : undefined}
+          >
+            Visit website
+            <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
+          </a>
         ) : null}
       </div>
     </div>

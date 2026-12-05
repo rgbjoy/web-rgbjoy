@@ -668,26 +668,15 @@
   border: 0;
 }
 
-.rowExternal {
-  position: relative;
-  top: -0.9em;
-  margin-left: 4px;
-  vertical-align: baseline;
-  color: var(--faint);
-  transition: color var(--rollover-fade);
-}
-
 /* Only the title answers, the way the labels do. The description belongs to
    the row, not to the thing being clicked. */
 @media (hover: hover) {
-  .row:hover:not(:has(.more:hover)) .rowTitle,
-  .row:hover:not(:has(.more:hover)) .rowExternal {
+  .row:hover:not(:has(.more:hover)) .rowTitle {
     color: var(--rollover-seed, var(--fg));
   }
 }
 
-.rowLink:focus-visible .rowTitle,
-.rowLink:focus-visible .rowExternal {
+.rowLink:focus-visible .rowTitle {
   color: var(--rollover-seed, var(--fg));
 }
 
@@ -784,6 +773,39 @@
 
 .rowTechSep {
   color: var(--hairline);
+}
+
+/* The same place as the title's link, said outright. Raised above the
+   stretched link so it takes its own hover and focus. */
+.visit {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 16px;
+  padding: 7px 12px 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    color var(--rollover-fade),
+    border-color var(--rollover-fade);
+}
+
+@media (hover: hover) {
+  .visit:hover {
+    color: var(--rollover-seed, var(--fg));
+    border-color: currentColor;
+  }
+}
+
+.visit:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
 }
 
 /* The seam between one pass and the next. */
