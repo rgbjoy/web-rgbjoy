@@ -24,6 +24,33 @@ export const EXPERIMENT_GROUPS = [
 /** Newest first. There are no dates, so the index's date sort is this order. */
 export const EXPERIMENTS: Experiment[] = [
   {
+    href: "/experiments/behind-the-glass",
+    title: "Behind the Glass",
+    description:
+      "Looking outward from inside a frosted screen as a monochrome hand presses its pointer finger against the glass to scroll an endless list — sharp at the touch, drifting back into hazy frost between strokes.",
+    group: "Glass & Refraction",
+    status: "wip",
+    tech: ["Three.js", "R3F", "GLSL", "glTF", "Lenis", "lil-gui"],
+    keywords: [
+      "hand",
+      "frosted",
+      "glass",
+      "endless",
+      "scroll",
+      "pointer",
+      "finger",
+      "touch",
+      "ipad",
+      "black and white",
+      "monochrome",
+      "blur",
+      "depth",
+      "shader",
+      "lenis",
+      "film grain",
+    ],
+  },
+  {
     href: "/experiments/phosphor",
     title: "Phosphor",
     description:
