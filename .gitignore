@@ -38,6 +38,7 @@ certificates
 /dist/
 .vinext/
 .wrangler/
+.cloudflare/
 .dev.vars*
 
 .dashboard-password.txt

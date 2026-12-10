@@ -64,18 +64,18 @@ Use **Scriptlet** to run the long-running `dev` or `start` scripts.
 | `cf:types` | Regenerate Worker bindings and runtime types |
 | `db:migrate:local` | Apply migrations to local D1 |
 | `db:migrate:remote` | Apply migrations to the configured production D1 |
-| `deploy` | Build and deploy the Worker with Wrangler |
+| `deploy` | Build and deploy the Worker with `cf deploy` |
 
 Local and remote D1 are separate. Apply and test migrations locally before
 running `db:migrate:remote`. Migrations preserve existing settings.
-The Cloudflare Vite plugin writes the deployment configuration into `dist/server`;
-Wrangler follows `.wrangler/deploy/config.json` when deploying from the project root.
+The Cloudflare Vite plugin reads `cloudflare.config.ts`, writes build output
+into `.cloudflare/output`, and persists local dev/preview state in `.cloudflare/state`.
 
 ## Environment and deployment
 
 For local email, put the following in an ignored `.dev.vars` file (or existing
-`.env`). For production, set them with `wrangler secret put NAME` or secret bulk.
-Never commit credentials or the generated `dist/server/.dev.vars` file.
+`.env`). For production, pass `--secrets-file <PATH>` to `cf deploy` or manage
+secrets via `cf`. Never commit credentials.
 
 | Secret | Purpose |
 | --- | --- |
@@ -86,7 +86,7 @@ Contact mail continues through AWS SES using the fetch HTTP transport. D1 does
 not store contact messages. The historical `S3_` credential names are retained.
 The old Payload and Instagram environment entries are unused.
 
-`wrangler.jsonc` binds the `web-rgbjoy` D1 database as `DB` and enables logs and
+`cloudflare.config.ts` binds the `web-rgbjoy` D1 database as `DB` and enables logs and
 traces. No custom domain is attached yet: verify the workers.dev deployment,
 verify dashboard login, and then attach the production hostnames before removing the
 Vercel deployment. The migration uses vinext beta; validate shader experiments
@@ -196,4 +196,4 @@ HTML/RSC stay dynamic, discovery responses are not HTTP-cached, and dashboard
 saves refresh the current layout. Already-open visitor tabs update on their next
 server request or reload, not via live push. Versioned image URLs remain immutable.
 Deploy through the connected GitHub build, with `bun run db:migrate:remote &&
-bunx wrangler deploy` as the deploy command so schema changes land before code.
+bun run deploy` as the deploy command so schema changes land before code.

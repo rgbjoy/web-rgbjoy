@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "dist/**",
     ".wrangler/**",
-    "worker-configuration.d.ts",
+    ".cloudflare/**",
     "next-env.d.ts",
     // Prebuilt third-party bundles copied into the project verbatim.
     "lib/threejs-sky-pro/**",
