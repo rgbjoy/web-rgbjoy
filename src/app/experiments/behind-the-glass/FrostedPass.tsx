@@ -140,6 +140,7 @@ export function FrostedPass({ glassZ, gesture, frozen }: FrostedPassProps) {
         uBlurScale: { value: LOOK.blurScale },
         uHaze: { value: LOOK.haze },
         uMinDensity: { value: LOOK.deepDensity },
+        uContactShade: { value: LOOK.contactShade },
         uBandPrev: { value: 0 },
         uBandCenter: { value: 0 },
         uBandNext: { value: 0.14 },
@@ -180,6 +181,7 @@ export function FrostedPass({ glassZ, gesture, frozen }: FrostedPassProps) {
         uGlassBottom: { value: hexToRgbVec(LOOK.glassBottom) },
         uInkDark: { value: hexToRgbVec(LOOK.inkDark) },
         uInkLight: { value: hexToRgbVec(LOOK.inkLight) },
+        uContactTone: { value: hexToRgbVec(LOOK.contactTone) },
         uFrost: { value: LOOK.frost },
         uRefraction: { value: LOOK.refraction },
         uContactBoost: { value: LOOK.contactBoost },
@@ -315,6 +317,7 @@ export function FrostedPass({ glassZ, gesture, frozen }: FrostedPassProps) {
       extract.uBlurScale.value = LOOK.blurScale
       extract.uHaze.value = LOOK.haze
       extract.uMinDensity.value = LOOK.deepDensity
+      extract.uContactShade.value = LOOK.contactShade
       extract.uTexel.value.set(1 / width, 1 / height)
 
       const extractInto = (index: number, dst: WebGLRenderTarget, boxFilter: boolean) => {
@@ -390,6 +393,7 @@ export function FrostedPass({ glassZ, gesture, frozen }: FrostedPassProps) {
       hexToRgbVec(LOOK.glassBottom, comp.uGlassBottom.value)
       hexToRgbVec(LOOK.inkDark, comp.uInkDark.value)
       hexToRgbVec(LOOK.inkLight, comp.uInkLight.value)
+      hexToRgbVec(LOOK.contactTone, comp.uContactTone.value)
       comp.uFrost.value = LOOK.frost
       comp.uRefraction.value = LOOK.refraction
       comp.uContactBoost.value = LOOK.contactBoost

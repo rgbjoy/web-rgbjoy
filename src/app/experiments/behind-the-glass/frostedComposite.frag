@@ -22,6 +22,7 @@ uniform vec3 uGlassTop;
 uniform vec3 uGlassBottom;
 uniform vec3 uInkDark;
 uniform vec3 uInkLight;
+uniform vec3 uContactTone;
 
 uniform float uFrost;
 uniform float uRefraction;
@@ -150,9 +151,9 @@ void main() {
     vec3 ink = mix(uInkDark, uInkLight, shade);
 
     // Where the fingertip pad physically touches the frosted pane, optical coupling
-    // locally clears the frost scatter and darkens the pressed contact pad.
+    // locally clears the frost scatter and the pressed pad takes the contact tone.
     float contact = clamp(accContact * (0.65 + 0.55 * uPress), 0.0, 1.0);
-    ink = mix(ink, uInkDark * 0.68, contact * uContactBoost);
+    ink = mix(ink, uContactTone, contact * uContactBoost);
 
     float alpha = clamp(accDensity + contact * 0.18 * uContactBoost, 0.0, 1.0);
     color = mix(pane, ink, alpha);

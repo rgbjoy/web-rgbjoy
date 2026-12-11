@@ -101,7 +101,8 @@ export function FrostedHandCanvas({
     glass.add(LOOK, 'blurScale', 0.4, 2.2, 0.02).name('Blur strength')
     glass.add(LOOK, 'haze', 0.1, 1.5, 0.02).name('Depth haze')
     glass.add(LOOK, 'deepDensity', 0.08, 0.85, 0.02).name('Deepest ink')
-    glass.add(LOOK, 'contactBoost', 0, 0.6, 0.01).name('Contact press')
+    glass.add(LOOK, 'contactBoost', 0, 0.8, 0.01).name('Contact press')
+    glass.add(LOOK, 'contactShade', 0.3, 1.8, 0.01).name('Contact shade')
     glass.add(LOOK, 'frost', 0, 0.12, 0.004).name('Frost dapple')
     glass.add(LOOK, 'refraction', 0, 3.5, 0.05).name('Etch scatter')
     glass.add(LOOK, 'grain', 0, 0.05, 0.002).name('Film grain')
@@ -112,6 +113,7 @@ export function FrostedHandCanvas({
     tone.addColor(LOOK, 'glassBottom').name('Glass bottom')
     tone.addColor(LOOK, 'inkDark').name('Ink dark')
     tone.addColor(LOOK, 'inkLight').name('Ink light')
+    tone.addColor(LOOK, 'contactTone').name('Contact tone')
 
     const hand = gui.addFolder('Hand Motion')
     hand.add(MOTION, 'idleDepth', 0.12, 0.85, 0.02).name('Idle distance')

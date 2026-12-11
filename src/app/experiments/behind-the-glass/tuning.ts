@@ -14,28 +14,32 @@ export const GLASS_WORLD_HEIGHT =
  * Press H on the page to open the lil-gui panel and adjust them live.
  */
 export const LOOK = {
-  /** Base milky frosted glass colour at the top of the pane. */
-  glassTop: '#f1f1ef',
-  /** Base milky frosted glass colour at the bottom of the pane. */
-  glassBottom: '#e1e1df',
-  /** Deepest silhouette colour when skin presses straight into the glass. */
-  inkDark: '#121212',
-  /** Lit highlight tone on the monochrome hand behind the pane. */
-  inkLight: '#767676',
+  /** Base dark frosted glass colour at the top of the pane (an all-black screen). */
+  glassTop: '#0b0b0b',
+  /** Base dark frosted glass colour at the bottom of the pane. */
+  glassBottom: '#040404',
+  /** Shadowed skin tone on the monochrome hand behind the pane. */
+  inkDark: '#050505',
+  /** Lit highlight tone on the monochrome hand, lit by the screen's own glow. */
+  inkLight: '#858585',
+  /** Tone the fingertip pad takes where it presses flush against the glass. */
+  contactTone: '#a9a9a9',
+  /** Multiplies the hand's shading where skin touches the glass (< 1 darkens, > 1 brightens). */
+  contactShade: 1.15,
   /** Scales the depth-to-blur mapping across the frosted strata. */
   blurScale: 1.0,
-  /** How quickly distance behind the glass washes the hand into milky haze. */
+  /** How quickly distance behind the glass washes the hand into the dark haze. */
   haze: 0.72,
   /** Minimum opacity retained by the deepest parts of the hand. */
-  deepDensity: 0.34,
+  deepDensity: 0.46,
   /** Subtle two-octave frost dapple across the glass surface. */
   frost: 0.032,
   /** Micro-refraction jitter of the etched glass surface (in pixels). */
   refraction: 1.15,
-  /** Extra optical darkening right where the fingertip pad meets the glass. */
-  contactBoost: 0.24,
+  /** How strongly the fingertip pad shifts to `contactTone` where it meets the glass. */
+  contactBoost: 0.3,
   /** Subtle 24fps monochrome film grain & dither amplitude. */
-  grain: 0.018,
+  grain: 0.014,
 }
 
 export const MOTION = {

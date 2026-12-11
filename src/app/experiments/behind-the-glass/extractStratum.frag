@@ -20,6 +20,7 @@ uniform float uGlassZ;
 uniform float uBlurScale;
 uniform float uHaze;
 uniform float uMinDensity;
+uniform float uContactShade;
 
 uniform float uBandPrev;
 uniform float uBandCenter;
@@ -53,9 +54,10 @@ vec4 sampleTap(vec2 uv) {
   l = l / (1.0 + l * 0.6);
   l = pow(clamp(l, 0.0, 1.0), 0.74);
 
-  // Skin pressed flush against etched glass removes the air gap and reads darker/crisper.
+  // Skin pressed flush against etched glass removes the air gap and reads crisper; on the
+  // dark pane the screen's own glow lifts the flattened pad slightly.
   float contact = 1.0 - smoothstep(0.0, 0.085, depth);
-  float shade = mix(l, l * 0.4, contact * 0.8);
+  float shade = clamp(mix(l, l * uContactShade, contact * 0.8), 0.0, 1.0);
 
   // Distance behind the pane washes opacity out toward the milky glass haze.
   float density = mix(1.0, uMinDensity, clamp(depth * uHaze, 0.0, 1.0));
