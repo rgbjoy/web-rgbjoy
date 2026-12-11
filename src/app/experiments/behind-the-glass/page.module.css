@@ -145,13 +145,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
-  transition: background-color 140ms ease-out;
   -webkit-tap-highlight-color: transparent;
-}
-
-.follow:hover {
-  background: rgb(255 255 255 / 0.18);
 }
 
 .follow:focus-visible {
@@ -220,22 +214,15 @@
   line-height: 0;
 }
 
+/* No pointer cursor, hover, or press state on the buttons: the hand behind the glass does the
+   pressing, so the button only reacts when its fingertip lands (the pop below). */
 button.action {
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
 button.action:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 4px;
-}
-
-button.action svg {
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-button.action:active svg {
-  transform: scale(0.88);
 }
 
 button.action[aria-pressed='true'] svg {
@@ -296,7 +283,7 @@ button.action[aria-pressed='true'] svg {
   background: transparent;
   color: #a6a6a6;
   font: inherit;
-  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .captionMore:focus-visible {
@@ -344,9 +331,7 @@ button.action[aria-pressed='true'] svg {
     animation: none;
   }
 
-  .stage,
-  .follow,
-  button.action svg {
+  .stage {
     transition: none;
   }
 }
