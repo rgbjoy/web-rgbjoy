@@ -144,16 +144,6 @@ export const EXPERIMENTS: Experiment[] = [
     keywords: ["endless", "infinite", "scroll", "names", "color", "hover", "typography"],
   },
   {
-    href: "/experiments/ghost",
-    title: "Ghost",
-    description:
-      "A quietly waiting sheet ghost — simulated cloth, wandering idle motion, and a gaze that notices you in the dark.",
-    group: "3D & Spatial",
-    status: "live",
-    tech: ["Three.js", "R3F", "GLSL"],
-    keywords: ["ghost", "cloth", "simulation", "fabric", "spotlight", "idle", "mouse", "gaze"],
-  },
-  {
     href: "/experiments/decal-pole",
     title: "Decal Pole",
     description:
@@ -212,16 +202,6 @@ export const EXPERIMENTS: Experiment[] = [
     status: "wip",
     tech: ["Three.js", "R3F", "GLSL", "glTF"],
     keywords: ["golf", "driving range", "game", "grass", "three", "aim", "wind", "flag"],
-  },
-  {
-    href: "/experiments/aurora",
-    title: "Aurora",
-    description:
-      "Raymarched aurora curtains after kishimisu — spectral ribbons that drift and fold in deep space, pulsing to a generated beat.",
-    group: "Generative & Visual",
-    status: "live",
-    tech: ["Three.js", "R3F", "GLSL", "Web Audio", "lil-gui"],
-    keywords: ["aurora", "raymarch", "kishimisu", "shader", "space", "spectral", "beat", "music", "synth"],
   },
   {
     href: "/experiments/gradient-flow",
@@ -311,15 +291,6 @@ export const EXPERIMENTS: Experiment[] = [
     keywords: ["waves", "petals", "palette", "blobs", "shader"],
   },
   {
-    href: "/experiments/warped-stripes",
-    title: "Warped Stripes",
-    description: "Noise-warped diagonal stripes with live-tweakable colors and warp.",
-    group: "Generative & Visual",
-    status: "live",
-    tech: ["Three.js", "R3F", "GLSL", "lil-gui"],
-    keywords: ["stripes", "warp", "noise", "diagonal", "shader"],
-  },
-  {
     href: "/experiments/palm-leaf",
     title: "Palm Leaf",
     description: "Tropical light filtering through large fronds.",
@@ -345,15 +316,6 @@ export const EXPERIMENTS: Experiment[] = [
     status: "live",
     tech: ["Three.js", "R3F", "GLSL", "lil-gui"],
     keywords: ["sky", "atmosphere", "sun", "shader"],
-  },
-  {
-    href: "/experiments/gradient",
-    title: "Black Ink",
-    description: "A slow monochrome ink wash shaped by layered noise.",
-    group: "Generative & Visual",
-    status: "live",
-    tech: ["Three.js", "R3F", "GLSL"],
-    keywords: ["black ink", "monochrome", "ink wash", "noise", "shader"],
   },
   {
     href: "/experiments/wormhole",
