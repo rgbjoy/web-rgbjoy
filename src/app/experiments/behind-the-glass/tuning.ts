@@ -2,12 +2,26 @@ import type Lenis from 'lenis'
 
 /** Frosted glass plane sits at world Z = 0; the camera sits on +Z looking out through the pane. */
 export const GLASS_Z = 0
-/** Camera framing gives ~2.20 world units of visible glass height at Z = 0 (real iPad proportion). */
+/** Camera framing gives ~2.20 world units of visible glass height at Z = 0 on a `FRAMING_HEIGHT_PX` window. */
 export const CAMERA_Z = 4.5
 export const CAMERA_FOV = 27.5
-/** Exact visible vertical span of the glass plane in world units, for 1:1 pixel-to-world lock. */
+/** Visible vertical span of the glass plane in world units on a `FRAMING_HEIGHT_PX`-tall window. */
 export const GLASS_WORLD_HEIGHT =
   2 * (CAMERA_Z - GLASS_Z) * Math.tan((CAMERA_FOV * Math.PI) / 360)
+/**
+ * Window height in CSS pixels that shows exactly `GLASS_WORLD_HEIGHT` of glass. Every window
+ * uses this one scale, so the hand is the same size on a phone, a laptop, or a large monitor:
+ * shorter windows show less glass and taller ones more. Set from a ~1300px-tall desktop Chrome window.
+ */
+export const FRAMING_HEIGHT_PX = 1300
+/** World units of glass per CSS pixel, for the 1:1 pixel-to-world lock. */
+export const GLASS_UNITS_PER_PX = GLASS_WORLD_HEIGHT / FRAMING_HEIGHT_PX
+
+/** Vertical camera FOV in degrees that shows a window of this height at `GLASS_UNITS_PER_PX`. */
+export function cameraFovFor(viewportHeight: number): number {
+  const visible = Math.max(viewportHeight, 1) * GLASS_UNITS_PER_PX
+  return (2 * Math.atan(visible / 2 / (CAMERA_Z - GLASS_Z)) * 180) / Math.PI
+}
 
 /**
  * Live-tunable look and feel parameters for Behind the Glass.
@@ -61,6 +75,8 @@ export type ScrollBridge = {
   totalScroll: number
   /** Monotonically incremented on every real user scroll event (wheel, touch, key). */
   inputSeq: number
+  /** Running total of absolute CSS pixels requested by user scroll events, to tell a flick from a stroke. */
+  inputDistance: number
   /** Timestamp (`performance.now()`) of the most recent user scroll input event. */
   lastInputMs: number
   /** Whether the user is actively touching/dragging on a touch screen. */
@@ -69,8 +85,13 @@ export type ScrollBridge = {
   pointerX: number
   pointerY: number
   pointerActive: boolean
-  /** Current viewport height in CSS pixels. */
-  viewportHeight: number
+  /** Incremented for each tapped feed control; the hand reaches over and taps it. */
+  tapSeq: number
+  /** World position of the latest tap target on the glass plane (z = 0), from the view centre. */
+  tapX: number
+  tapY: number
+  /** Called from the render loop with a tap's `tapSeq` once the fingertip presses it. */
+  onTapContact: ((tapSeq: number) => void) | null
 }
 
 export function createScrollBridge(): ScrollBridge {
@@ -78,11 +99,15 @@ export function createScrollBridge(): ScrollBridge {
     lenis: null,
     totalScroll: 0,
     inputSeq: 0,
+    inputDistance: 0,
     lastInputMs: -10_000,
     isTouching: false,
     pointerX: 0,
     pointerY: 0,
     pointerActive: false,
-    viewportHeight: 900,
+    tapSeq: 0,
+    tapX: 0,
+    tapY: 0,
+    onTapContact: null,
   }
 }

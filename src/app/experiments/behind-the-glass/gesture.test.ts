@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  clientToGlassWorld,
   createGestureState,
   pixelsToGlassWorldY,
   stepGesture,
   wrappedScrollDelta,
   type GestureInput,
 } from './gesture'
+import { CAMERA_FOV, cameraFovFor, FRAMING_HEIGHT_PX } from './tuning'
 
 const baseInput = (overrides: Partial<GestureInput> = {}): GestureInput => ({
   scrollDelta: 0,
@@ -16,7 +18,6 @@ const baseInput = (overrides: Partial<GestureInput> = {}): GestureInput => ({
   isTouching: false,
   pointerX: 0,
   pointerActive: false,
-  viewportHeight: 900,
   reducedMotion: false,
   ...overrides,
 })
@@ -38,10 +39,9 @@ describe('behind-the-glass scroll gesture', () => {
 
   test('stays strictly 1:1 locked to the scrolling content in Y and frozen in X while touching', () => {
     const state = createGestureState()
-    const viewportHeight = 900
 
-    // Land on the glass with an initial scroll down.
-    for (let i = 0; i < 10; i++) {
+    // Land on the glass with an initial scroll down; steady input turns the opening flick into a stroke.
+    for (let i = 0; i < 20 && state.phase !== 'touching'; i++) {
       stepGesture(
         state,
         baseInput({
@@ -49,7 +49,6 @@ describe('behind-the-glass scroll gesture', () => {
           scrollVelocity: 240,
           inputSeq: i + 1,
           activeInput: true,
-          viewportHeight,
         }),
         1 / 60,
       )
@@ -61,7 +60,7 @@ describe('behind-the-glass scroll gesture', () => {
     const deltas = [9, 14, 6, -5, 12, 0, 8]
 
     let expectedTotalPx = 0
-    let seq = 10
+    let seq = 20
     for (const delta of deltas) {
       expectedTotalPx += delta
       if (delta !== 0) seq += 1
@@ -74,7 +73,6 @@ describe('behind-the-glass scroll gesture', () => {
           activeInput: delta !== 0,
           pointerX: 0.9,
           pointerActive: true,
-          viewportHeight,
         }),
         1 / 60,
       )
@@ -86,7 +84,7 @@ describe('behind-the-glass scroll gesture', () => {
 
     // Exact projective match to the total CSS pixels scrolled — zero sliding.
     expect(state.fingerY - startY).toBeCloseTo(
-      pixelsToGlassWorldY(expectedTotalPx, viewportHeight),
+      pixelsToGlassWorldY(expectedTotalPx),
       6,
     )
   })
@@ -256,5 +254,201 @@ describe('behind-the-glass scroll gesture', () => {
     expect(state.phase).toBe('idle')
     expect(state.press).toBe(0)
     expect(state.fingerY).toBe(0)
+  })
+
+  /** One wheel notch: a single input event, then Lenis gliding the content to a stop. */
+  const notch = (state: ReturnType<typeof createGestureState>, px: number, seq: number, frames: number) => {
+    const phases: string[] = []
+    let remaining = px
+    let contactPx = 0
+    let movedAfterRelease = 0
+    let fingerTravel = 0
+    let contentTravel = 0
+    let touched = false
+    for (let i = 0; i < frames; i++) {
+      const delta = remaining * 0.14
+      remaining -= delta
+      const wasTouching = state.depth === 0
+      const fingerBefore = state.fingerY
+      stepGesture(
+        state,
+        baseInput({
+          scrollDelta: delta,
+          scrollVelocity: delta * 60,
+          inputSeq: seq,
+          inputDistance: seq * px,
+          activeInput: i < 10,
+        }),
+        1 / 60,
+      )
+      phases.push(state.phase)
+      // From touchdown until the flick hands over to the slow drift back to rest.
+      if (state.depth === 0) touched = true
+      if (touched && state.phase === 'flick') {
+        fingerTravel += state.fingerY - fingerBefore
+        contentTravel += pixelsToGlassWorldY(delta)
+      }
+      if (wasTouching && state.depth === 0) contactPx += delta
+      if (state.phase === 'lift' || (state.phase === 'flick' && state.depth > 0 && contactPx > 0)) {
+        movedAfterRelease += delta
+      }
+    }
+    return { phases, contactPx, movedAfterRelease, fingerTravel, contentTravel }
+  }
+
+  test('one wheel notch flicks: strikes, outruns the content, and lets go while it coasts', () => {
+    const state = createGestureState()
+    for (let i = 0; i < 30; i++) stepGesture(state, baseInput(), 1 / 60)
+
+    const { phases, contactPx, movedAfterRelease, fingerTravel, contentTravel } = notch(
+      state,
+      100,
+      1,
+      120,
+    )
+    expect(phases[0]).toBe('flick')
+    expect(phases).not.toContain('touching')
+    expect(phases).not.toContain('approach')
+    // Touched the glass, but only for part of the glide, and let go with content still moving.
+    expect(contactPx).toBeGreaterThan(3)
+    expect(movedAfterRelease).toBeGreaterThan(10)
+    // The finger flicks up well past the content it scrolled.
+    expect(fingerTravel).toBeGreaterThan(contentTravel * 2)
+    expect(state.phase).toBe('idle')
+    expect(state.depth).toBeGreaterThan(0.4)
+  })
+
+  test('a notch at a time flicks each time', () => {
+    const state = createGestureState()
+    for (let i = 0; i < 30; i++) stepGesture(state, baseInput(), 1 / 60)
+    for (let seq = 1; seq <= 3; seq++) {
+      const { phases } = notch(state, 100, seq, 50)
+      expect(phases[0]).toBe('flick')
+      expect(phases).not.toContain('touching')
+    }
+  })
+
+  test('a flick held in place by more scrolling becomes a full stroke without lifting', () => {
+    const state = createGestureState()
+    for (let i = 0; i < 30; i++) stepGesture(state, baseInput(), 1 / 60)
+
+    let lifted = false
+    let sawTouching = false
+    let landed = false
+    for (let i = 0; i < 40; i++) {
+      stepGesture(
+        state,
+        baseInput({
+          scrollDelta: 5,
+          scrollVelocity: 300,
+          inputSeq: i + 1,
+          inputDistance: (i + 1) * 5,
+          activeInput: true,
+        }),
+        1 / 60,
+      )
+      if (state.phase === 'touching') sawTouching = true
+      // Once on the glass it never leaves it while the scroll keeps coming.
+      if (state.depth === 0) landed = true
+      if (landed && state.depth > 0) lifted = true
+    }
+    expect(sawTouching).toBe(true)
+    expect(lifted).toBe(false)
+  })
+
+  test('a big jump (more than a notch) is a full stroke straight away', () => {
+    const state = createGestureState()
+    for (let i = 0; i < 30; i++) stepGesture(state, baseInput(), 1 / 60)
+    const { phases } = notch(state, 400, 1, 20)
+    expect(phases[0]).toBe('flick')
+    expect(phases.slice(1, 6)).not.toContain('flick')
+  })
+
+  test('shows the glass at one scale on every window, so the hand never changes size', () => {
+    expect(cameraFovFor(FRAMING_HEIGHT_PX)).toBeCloseTo(CAMERA_FOV, 6)
+    // Shorter windows show less glass and taller ones more, rather than resizing the hand.
+    expect(cameraFovFor(700)).toBeLessThan(CAMERA_FOV)
+    expect(cameraFovFor(2000)).toBeGreaterThan(CAMERA_FOV)
+  })
+
+  test('maps client points onto the glass plane from the view centre', () => {
+    const bounds = { left: 0, top: 0, width: 1600, height: 900 }
+    expect(clientToGlassWorld(800, 450, bounds)).toEqual({ x: 0, y: 0 })
+    const corner = clientToGlassWorld(800 + 450, 0, bounds)
+    expect(corner.y).toBeCloseTo(pixelsToGlassWorldY(450), 6)
+    expect(corner.x).toBeCloseTo(corner.y, 6)
+  })
+
+  test('taps a control: reaches over, presses flat on it, then drifts back to rest', () => {
+    const state = createGestureState()
+    for (let i = 0; i < 60; i++) stepGesture(state, baseInput(), 1 / 60)
+    const restY = state.fingerY
+
+    const tap = { tapSeq: 1, tapX: -0.45, tapY: 0.62 }
+    let touchedAt = -1
+    for (let i = 0; i < 60 && touchedAt < 0; i++) {
+      stepGesture(state, baseInput(tap), 1 / 60)
+      if (state.depth === 0) touchedAt = i
+    }
+
+    expect(touchedAt).toBeGreaterThan(5)
+    expect(state.phase).toBe('tap')
+    expect(state.tapContactSeq).toBe(1)
+    // Lands exactly on the control.
+    expect(state.reachX + state.strokeX * 0.24).toBeCloseTo(-0.45, 6)
+    expect(state.fingerY).toBeCloseTo(0.62, 6)
+
+    let maxPress = state.press
+    for (let i = 0; i < 6; i++) {
+      stepGesture(state, baseInput(tap), 1 / 60)
+      maxPress = Math.max(maxPress, state.press)
+    }
+    expect(maxPress).toBeGreaterThan(0.8)
+
+    for (let i = 0; i < 240; i++) stepGesture(state, baseInput(tap), 1 / 60)
+    expect(state.phase).toBe('idle')
+    expect(state.depth).toBeGreaterThan(0.4)
+    expect(Math.abs(state.reachX)).toBeLessThan(0.01)
+    expect(state.fingerY).toBeCloseTo(restY, 2)
+  })
+
+  test('a tap lands on its control even while the content is still coasting', () => {
+    const state = createGestureState()
+    let coastedPx = 0
+    for (let i = 0; i < 90 && state.depth > 0; i++) {
+      const delta = 3 * Math.exp(-i * 0.04)
+      coastedPx += delta
+      stepGesture(
+        state,
+        baseInput({ tapSeq: 1, tapX: 0.3, tapY: 0.1, scrollDelta: delta }),
+        1 / 60,
+      )
+    }
+    expect(state.depth).toBe(0)
+    expect(state.fingerY).toBeCloseTo(0.1 + pixelsToGlassWorldY(coastedPx), 6)
+  })
+
+  test('a fresh scroll cuts a tap short and still reports it as landed', () => {
+    const state = createGestureState()
+    for (let i = 0; i < 6; i++) {
+      stepGesture(state, baseInput({ tapSeq: 1, tapX: 0.3, tapY: 0.4 }), 1 / 60)
+    }
+    expect(state.phase).toBe('tap')
+    expect(state.tapContactSeq).toBe(0)
+
+    stepGesture(
+      state,
+      baseInput({ tapSeq: 1, scrollDelta: 8, scrollVelocity: 480, inputSeq: 1, activeInput: true }),
+      1 / 60,
+    )
+    expect(state.phase).not.toBe('tap')
+    expect(state.tapContactSeq).toBe(1)
+  })
+
+  test('a tap lands at once in reduced motion mode', () => {
+    const state = createGestureState()
+    stepGesture(state, baseInput({ tapSeq: 1, tapX: 0.3, tapY: 0.4, reducedMotion: true }), 1 / 60)
+    expect(state.tapContactSeq).toBe(1)
+    expect(state.reachX).toBe(0)
   })
 })

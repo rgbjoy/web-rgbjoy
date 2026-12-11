@@ -175,6 +175,7 @@ export function HandRig({
   const readyRef = useRef(false)
   const lastTotalScrollRef = useRef<number | null>(null)
   const velocityRef = useRef(0)
+  const lastTapContactRef = useRef(0)
 
   const turn = useMemo(() => new Quaternion(), [])
   const qPitch = useMemo(() => new Quaternion(), [])
@@ -239,21 +240,30 @@ export function HandRig({
           scrollDelta,
           scrollVelocity: velocityRef.current,
           inputSeq: bridge.inputSeq,
+          inputDistance: bridge.inputDistance,
           activeInput,
           isTouching: bridge.isTouching,
           pointerX: bridge.pointerX,
           pointerY: bridge.pointerY,
           pointerActive: bridge.pointerActive,
-          viewportHeight: bridge.viewportHeight,
           reducedMotion,
+          tapSeq: bridge.tapSeq,
+          tapX: bridge.tapX - BASE_TIP_X,
+          tapY: bridge.tapY,
         },
         delta,
         {
           idleDepth: MOTION.idleDepth,
           repositionDepth: MOTION.repositionDepth,
           strokeHalfRange: MOTION.strokeHalfRange,
+          pointerFollow: MOTION.pointerFollow,
         },
       )
+
+      if (g.tapContactSeq !== lastTapContactRef.current) {
+        lastTapContactRef.current = g.tapContactSeq
+        bridge.onTapContact?.(g.tapContactSeq)
+      }
 
       const t = g.clock
       const live = reducedMotion ? 0 : 1
@@ -356,13 +366,16 @@ export function HandRig({
         g.repositionArc * 4.5 * DEG +
         g.pointerLeanY * 2.6 * DEG * offGlass +
         wristPitch * 2.1 * DEG * alive
+      // Reaching sideways for a tap leans the wrist toward the control a little.
       const roll =
         BASE_ROLL -
-        g.strokeX * 5.5 * DEG +
+        g.strokeX * 5.5 * DEG -
+        g.reachX * 9 * DEG +
         g.repositionArc * 3.5 * DEG +
         wristRoll * 2.8 * DEG * alive
       const yaw =
         g.strokeX * 6 * DEG +
+        g.reachX * 10 * DEG +
         wristYaw * 3.2 * DEG * alive
 
       qPitch.setFromAxisAngle(axisX, pitch)
@@ -377,7 +390,8 @@ export function HandRig({
 
       if (tipBone) {
         tipBone.getWorldPosition(tipWorld)
-        const targetX = BASE_TIP_X + g.strokeX * MOTION.pointerFollow + driftX * 0.055 * offGlass
+        const targetX =
+          BASE_TIP_X + g.strokeX * MOTION.pointerFollow + g.reachX + driftX * 0.055 * offGlass
         const targetY = g.fingerY + driftY * 0.038 * offGlass
         const idleDepthBreath = driftZ * 0.052 * offGlass
         const targetZ =

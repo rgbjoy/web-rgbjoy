@@ -3,12 +3,20 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import GUI from 'lil-gui'
 import { Suspense, useEffect, useRef } from 'react'
-import { Vector3 } from 'three'
+import { PerspectiveCamera, Vector3 } from 'three'
 
 import { FrostedPass } from './FrostedPass'
 import { createGestureState, type HandGestureState } from './gesture'
 import { HandRig } from './HandRig'
-import { CAMERA_FOV, CAMERA_Z, GLASS_Z, LOOK, MOTION, type ScrollBridge } from './tuning'
+import {
+  CAMERA_FOV,
+  CAMERA_Z,
+  cameraFovFor,
+  GLASS_Z,
+  LOOK,
+  MOTION,
+  type ScrollBridge,
+} from './tuning'
 
 const KEY_POSITION: [number, number, number] = [2.8, 3.2, 3.4]
 const RIM_POSITION: [number, number, number] = [-3.4, 1.4, -2.6]
@@ -25,6 +33,25 @@ function LenisTicker({ scrollBridge }: { scrollBridge: React.RefObject<ScrollBri
       scrollBridge.current.lenis?.raf(performance.now())
     },
     { priority: 2 },
+  )
+  return null
+}
+
+/**
+ * Sizes the view to the window at one fixed scale, so the hand is the same size on every screen
+ * (see `GLASS_UNITS_PER_PX`).
+ * Runs first in the frame (priority 3) whenever the canvas height changes.
+ */
+function CameraFraming() {
+  const framedHeight = useRef(-1)
+  useFrame(
+    ({ camera, size }) => {
+      if (size.height === framedHeight.current || !(camera instanceof PerspectiveCamera)) return
+      framedHeight.current = size.height
+      camera.fov = cameraFovFor(size.height)
+      camera.updateProjectionMatrix()
+    },
+    { priority: 3 },
   )
   return null
 }
@@ -47,6 +74,7 @@ function Stage({ scrollBridge, reducedMotion, onReady }: StageProps) {
   return (
     <>
       <LenisTicker scrollBridge={scrollBridge} />
+      <CameraFraming />
       <hemisphereLight args={['#f0f0ee', '#444444', 0.9]} />
       <directionalLight
         position={KEY_POSITION}

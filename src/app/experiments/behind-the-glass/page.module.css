@@ -138,7 +138,9 @@
   padding: 0 16px;
   border: 0;
   border-radius: 8px;
-  background: #242424;
+  /* Translucent rather than flat grey (it reads the same on black) so a fingertip pressing
+     the button from behind still shows through it. */
+  background: rgb(255 255 255 / 0.12);
   color: inherit;
   font: inherit;
   font-size: 14px;
@@ -149,7 +151,7 @@
 }
 
 .follow:hover {
-  background: #333;
+  background: rgb(255 255 255 / 0.18);
 }
 
 .follow:focus-visible {
@@ -326,14 +328,9 @@ button.action[aria-pressed='true'] svg {
 @media (max-width: 640px) {
   /* All of the seam gap sits above the first post so its header clears the back link. */
   .feed {
-    width: 100%;
+    width: calc(100% - 24px);
     gap: 40px;
     padding: 40px 0 0;
-  }
-
-  /* Full-bleed photos on phones, like the app. */
-  .photo {
-    border-radius: 0;
   }
 
   .hint {

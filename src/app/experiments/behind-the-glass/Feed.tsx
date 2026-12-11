@@ -45,15 +45,34 @@ function Stat({ count, noun, children }: StatProps) {
 type PostState = { liked: boolean; saved: boolean; followed: boolean; expanded: boolean }
 type PostAction = keyof PostState
 
+/**
+ * Hands a pressed control to the hand behind the glass. `commit` applies the change and runs
+ * once the fingertip presses the control (or straight away when there is no hand to show).
+ */
+export type TapHandler = (target: HTMLElement, commit: () => void) => void
+
+const commitNow: TapHandler = (_, commit) => commit()
+
 type PostProps = PostState & {
   post: FeedPost
   index: number
   onToggle: (action: PostAction, index: number) => void
+  onTap: TapHandler
   /** The looping copy stays clickable but out of the tab order and the accessibility tree. */
   focusable: boolean
 }
 
-function Post({ post, index, liked, saved, followed, expanded, onToggle, focusable }: PostProps) {
+function Post({
+  post,
+  index,
+  liked,
+  saved,
+  followed,
+  expanded,
+  onToggle,
+  onTap,
+  focusable,
+}: PostProps) {
   const tabIndex = focusable ? undefined : -1
   const likes = post.likes + (liked ? 1 : 0)
   const clampCaption = post.caption.length > CAPTION_CLAMP_CHARS
@@ -93,7 +112,7 @@ function Post({ post, index, liked, saved, followed, expanded, onToggle, focusab
             className={styles.follow}
             tabIndex={tabIndex}
             aria-pressed={followed}
-            onClick={() => onToggle('followed', index)}
+            onClick={(event) => onTap(event.currentTarget, () => onToggle('followed', index))}
           >
             {followed ? 'Following' : 'Follow'}
           </button>
@@ -123,7 +142,7 @@ function Post({ post, index, liked, saved, followed, expanded, onToggle, focusab
             tabIndex={tabIndex}
             aria-pressed={liked}
             aria-label="Like"
-            onClick={() => onToggle('liked', index)}
+            onClick={(event) => onTap(event.currentTarget, () => onToggle('liked', index))}
           >
             <HeartIcon filled={liked} />
           </button>
@@ -149,7 +168,7 @@ function Post({ post, index, liked, saved, followed, expanded, onToggle, focusab
           tabIndex={tabIndex}
           aria-pressed={saved}
           aria-label="Save"
-          onClick={() => onToggle('saved', index)}
+          onClick={(event) => onTap(event.currentTarget, () => onToggle('saved', index))}
         >
           <BookmarkIcon filled={saved} />
         </button>
@@ -198,8 +217,9 @@ const EMPTY_STATE: Record<PostAction, ReadonlySet<number>> = {
  * The mirrored feed plus exactly one viewport of duplicate posts. The duplicate makes
  * Lenis's infinite scroll limit equal one feed height, so both ends meet without a seam.
  * Post state is shared, so a post looks the same on either side of the seam.
+ * Follow, like, and save go through `onTap` so the hand can press them first.
  */
-export function Feed() {
+export function Feed({ onTap = commitNow }: { onTap?: TapHandler }) {
   const [state, setState] = useState(EMPTY_STATE)
   const onToggle = useCallback((action: PostAction, index: number) => {
     setState((current) => {
@@ -221,6 +241,7 @@ export function Feed() {
         followed={state.followed.has(index)}
         expanded={state.expanded.has(index)}
         onToggle={onToggle}
+        onTap={onTap}
         focusable={focusable}
       />
     ))
