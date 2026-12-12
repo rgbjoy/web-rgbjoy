@@ -2,9 +2,9 @@
   width: 100%;
   position: relative;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #000000;
-  cursor: none;
 }
 
 .canvas {
@@ -12,11 +12,14 @@
   height: 100%;
   /* Hidden until every asset has loaded and the shaders have compiled. */
   opacity: 0;
-  transition: opacity 0.9s ease-out;
+  pointer-events: none;
+  cursor: grab;
+  transition: opacity 0.45s ease-out;
 }
 
 .ready {
   opacity: 1;
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -33,4 +36,49 @@
   left: 8px !important;
   z-index: 10;
   opacity: 0.85;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.controls {
+  position: absolute;
+  bottom: max(var(--gutter), env(safe-area-inset-bottom));
+  right: max(var(--gutter), env(safe-area-inset-right));
+  display: flex;
+  border-radius: 100px;
+  padding: 2px;
+  background: #060a1680;
+  border: 1px solid #c0d9ff35;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  width: 42px;
+  border-radius: 100px;
+  border: none;
+  color: #d1e1ff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.controls svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.65;
+}
+
+.controls button:hover,
+.controls button:focus-visible {
+  background: #b6dcff26;
+  color: white;
+}
+
+.controls button:focus-visible {
+  outline: 2px solid currentColor;
 }

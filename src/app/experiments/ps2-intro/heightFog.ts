@@ -1,58 +1,35 @@
 import {
   abs,
   cameraPosition,
-  max,
+  exp,
+  mix,
+  normalize,
   output,
   positionView,
   positionWorld,
   smoothstep,
+  vec3,
   vec4,
 } from 'three/tsl'
+import type { Node } from 'three/webgpu'
 
-export type HeightFogOptions = {
-  fogHeight: number
-  /** Outer X half-extent; fog fades to zero at this edge. */
-  fogHalfWidth: number
-  /** Outer Z half-extent; fog fades to zero at this edge. */
-  fogHalfDepth: number
-  /** Inner grid half-extent on X; full fog inside this edge. */
-  fogInnerHalfWidth?: number
-  /** Inner grid half-extent on Z; full fog inside this edge. */
-  fogInnerHalfDepth?: number
-  /** Distance where the linear distance fog starts. */
-  fogNear: number
-  /** Distance where the linear distance fog is full. */
-  fogFar: number
-  /** How much linear distance fog contributes (0 = height only). */
-  distanceFogStrength?: number
+export const FOG_NEAR = 12
+export const FOG_FAR = 66
+
+export function horizon() {
+  const direction = normalize(positionWorld.sub(cameraPosition))
+  const haze = exp(abs(direction.y.add(0.12)).mul(-5.8))
+  const band = exp(abs(direction.y.add(0.16)).mul(-18))
+  return vec3(0.00015, 0.00018, 0.0009)
+    .add(vec3(0.001, 0.006, 0.036).mul(haze))
+    .add(vec3(0.002, 0.006, 0.037).mul(band))
 }
 
-/**
- * Height- and grid-bounded fog for a lit node material, as its `outputNode`.
- * Fades the lit color toward black by height, grid bounds and, lightly, by
- * distance. It's opaque, so instancing stays stable at any camera angle. Set
- * the material's `fog` to false so the scene fog isn't applied on top.
- * @see https://woodenraft.games/blog/height-fog-implementation-three-js
- */
-export function heightFogOutput({
-  fogHeight,
-  fogHalfWidth,
-  fogHalfDepth,
-  fogInnerHalfWidth = fogHalfWidth * 0.94,
-  fogInnerHalfDepth = fogHalfDepth * 0.94,
-  fogNear,
-  fogFar,
-  distanceFogStrength = 0.18,
-}: HeightFogOptions) {
-  const distanceFog = smoothstep(fogNear, fogFar, positionView.z.negate())
-
-  const heightFactor = smoothstep(0, fogHeight, positionWorld.y).oneMinus()
-  const cameraHeightFactor = smoothstep(0, fogHeight, cameraPosition.y).oneMinus()
-  const gridFactorX = smoothstep(fogInnerHalfWidth, fogHalfWidth, abs(positionWorld.x)).oneMinus()
-  const gridFactorZ = smoothstep(fogInnerHalfDepth, fogHalfDepth, abs(positionWorld.z)).oneMinus()
-  const heightFog = max(heightFactor, cameraHeightFactor).mul(gridFactorX).mul(gridFactorZ)
-
-  const fogFactor = max(heightFog, distanceFog.mul(distanceFogStrength)).saturate()
-
-  return vec4(output.rgb.mul(fogFactor.oneMinus()), output.a)
+// Keep the columns opaque for instancing. Fade them into the same sky and
+// cloud colors visible in the gaps between them.
+export function heightFogOutput(mist: Node<'vec3'>) {
+  const distance = smoothstep(FOG_NEAR, FOG_FAR, positionView.z.negate())
+  const lit = mix(output.rgb, vec3(0.002, 0.008, 0.042), distance.mul(0.72))
+  const height = smoothstep(0.0, 2.7, positionWorld.y)
+  return vec4(mix(horizon().add(mist), lit, height), output.a)
 }

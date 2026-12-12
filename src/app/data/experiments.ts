@@ -274,8 +274,7 @@ export const EXPERIMENTS: Experiment[] = [
   {
     href: "/experiments/ps2-intro",
     title: "PS2 Intro",
-    description:
-      "Concrete column field, refracting glass cubes, and whirling colored light trails over base fog.",
+    description: "A PS2 intro remake.",
     group: "3D & Spatial",
     status: "live",
     tech: ["WebGPU", "TSL", "Three.js", "R3F"],

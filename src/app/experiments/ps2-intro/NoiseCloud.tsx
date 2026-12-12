@@ -1,26 +1,28 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
-import { AdditiveBlending, DoubleSide } from 'three'
-import { MeshBasicNodeMaterial, type Node } from 'three/webgpu'
+import { AdditiveBlending } from 'three'
+import type { Node } from 'three/webgpu'
 import {
-  abs,
   dot,
   float,
+  length,
+  exp,
   floor,
   fract,
   mix,
   positionWorld,
   sin,
   smoothstep,
-  time,
-  uv,
+  uniform,
   vec2,
   vec3,
-  vec4,
 } from 'three/tsl'
 
+import { CHORD, UNFOLD, WAVE_SPEED, type Playback } from './sequence'
+
 type Vec2Node = Node<'vec2'>
+
+const CLOUD_RADIUS = 23
 
 function hash(p: Vec2Node) {
   return fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453123))
@@ -52,22 +54,11 @@ function fbm(start: Vec2Node) {
   return value
 }
 
-type MistBounds = {
-  opacity: number
-  innerHalfWidth: number
-  outerHalfWidth: number
-  innerHalfDepth: number
-  outerHalfDepth: number
-}
-
-/** Drifting blue mist, faded out past the grid and toward the plane's edges. */
-function mistColor({
-  opacity,
-  innerHalfWidth,
-  outerHalfWidth,
-  innerHalfDepth,
-  outerHalfDepth,
-}: MistBounds) {
+// Sample the same mist on the floor and on the base of each column. Sharing
+// world coordinates and time keeps the clouds continuous at the join.
+export function mistColor(playback: Playback) {
+  const time = uniform(0).onFrameUpdate(() => playback.current.time)
+  const wave = uniform(-100).onFrameUpdate(() => playback.current.wave)
   const flow = vec2(time.mul(0.03), time.mul(-0.024))
   const sampleUv = positionWorld.xz.mul(0.17).add(flow)
 
@@ -78,76 +69,38 @@ function mistColor({
   const blueMask = smoothstep(0.32, 0.78, n)
   const softMask = smoothstep(0.15, 0.55, n)
 
-  const deepBlue = vec3(0.02, 0.07, 0.22)
-  const blue = vec3(0.06, 0.16, 0.48)
-  const color = mix(deepBlue, blue, blueMask)
+  const deepBlue = vec3(0.007, 0.026, 0.11)
+  const blue = vec3(0.055, 0.19, 0.65)
+  const radius = length(positionWorld.xz)
+  const ripple = (start: number | Node<'float'>) => {
+    const band = time.sub(start).mul(WAVE_SPEED).sub(radius).add(n.mul(2))
+    return exp(band.mul(band).mul(-0.22))
+  }
+  const light = ripple(UNFOLD).add(ripple(CHORD)).add(ripple(wave))
+  const color = mix(deepBlue, blue, blueMask).add(vec3(0.09, 0.66, 1.9).mul(light))
 
-  const gridX = smoothstep(innerHalfWidth, outerHalfWidth, abs(positionWorld.x)).oneMinus()
-  const gridZ = smoothstep(innerHalfDepth, outerHalfDepth, abs(positionWorld.z)).oneMinus()
-  const planeUv = uv()
-  const edgeFade = smoothstep(0, 0.18, planeUv.x)
-    .mul(smoothstep(1, 0.82, planeUv.x))
-    .mul(smoothstep(0, 0.18, planeUv.y))
-    .mul(smoothstep(1, 0.82, planeUv.y))
+  const density = softMask.mul(0.18).add(blueMask.mul(0.66))
+  const haze = vec3(0.002, 0.009, 0.038).mul(exp(radius.mul(-0.1)))
 
-  const alpha = softMask
-    .mul(0.35)
-    .add(blueMask.mul(0.55))
-    .mul(gridX)
-    .mul(gridZ)
-    .mul(edgeFade)
-    .mul(opacity)
-
-  // Premultiplied, then blended additively with source alpha, as the GLSL version was.
-  return vec4(color.mul(alpha), alpha)
+  // Broad, drifting patches thin out at different distances. Fade the glow
+  // and the ripples together, reaching zero just inside the mesh perimeter.
+  const drift = noise(sampleUv.mul(0.45))
+  const fadeStart = mix(0.04, 0.32, drift)
+  const fade = smoothstep(fadeStart, 0.98, radius.div(CLOUD_RADIUS)).oneMinus().pow(3)
+  return color.mul(density).add(haze).mul(fade)
 }
 
-export type NoiseCloudProps = {
-  width: number
-  depth: number
-  /** World Y of the mist plane, just above the ground. */
-  y?: number
-  opacity?: number
-  innerHalfWidth: number
-  outerHalfWidth: number
-  innerHalfDepth: number
-  outerHalfDepth: number
-}
-
-export function NoiseCloud({
-  width,
-  depth,
-  y = 0.06,
-  opacity = 0.42,
-  innerHalfWidth,
-  outerHalfWidth,
-  innerHalfDepth,
-  outerHalfDepth,
-}: NoiseCloudProps) {
-  const material = useMemo(() => {
-    const mist = new MeshBasicNodeMaterial({
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-      blending: AdditiveBlending,
-      side: DoubleSide,
-      fog: false,
-    })
-    mist.fragmentNode = mistColor({
-      opacity,
-      innerHalfWidth,
-      outerHalfWidth,
-      innerHalfDepth,
-      outerHalfDepth,
-    })
-    return mist
-  }, [opacity, innerHalfWidth, outerHalfWidth, innerHalfDepth, outerHalfDepth])
-
-  useEffect(() => () => material.dispose(), [material])
-
+export function NoiseCloud({ mist }: { mist: Node<'vec3'> }) {
   return (
-    <mesh position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3} material={material}>
-      <planeGeometry args={[width, depth, 1, 1]} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
+      <circleGeometry args={[CLOUD_RADIUS, 64]} />
+      <meshBasicNodeMaterial
+        colorNode={mist}
+        transparent
+        depthWrite={false}
+        blending={AdditiveBlending}
+        fog={false}
+      />
     </mesh>
   )
 }
