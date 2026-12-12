@@ -1,7 +1,7 @@
 'use client'
 
 import { ScreenQuad, shaderMaterial } from '@react-three/drei/legacy'
-import { Canvas, extend, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, extend, useFrame, useThree } from '@react-three/fiber/legacy'
 import { useEffect, useRef } from 'react'
 import { ShaderMaterial, Vector2 } from 'three'
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useFrame, useThree } from "@react-three/fiber"
+import { useFrame, useThree } from "@react-three/fiber/legacy"
 import { useEffect, useMemo, useRef, type RefObject } from "react"
 import { Color, MathUtils, Vector2, type Mesh, type ShaderMaterial } from "three"
 

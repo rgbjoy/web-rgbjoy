@@ -278,8 +278,8 @@ export const EXPERIMENTS: Experiment[] = [
       "Concrete column field, refracting glass cubes, and whirling colored light trails over base fog.",
     group: "3D & Spatial",
     status: "live",
-    tech: ["Three.js", "R3F", "GLSL", "Postprocessing"],
-    keywords: ["ps2", "playstation", "intro", "glass", "fog", "three", "lights"],
+    tech: ["WebGPU", "TSL", "Three.js", "R3F"],
+    keywords: ["ps2", "playstation", "intro", "glass", "fog", "three", "lights", "webgpu"],
   },
   {
     href: "/experiments/unbreaking-waves",

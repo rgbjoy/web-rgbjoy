@@ -1,5 +1,5 @@
 import { Decal, PerspectiveCamera, useTexture } from "@react-three/drei"
-import { useFrame, useThree } from "@react-three/fiber"
+import { useFrame, useThree } from "@react-three/fiber/legacy"
 import { Bloom, EffectComposer } from "@react-three/postprocessing"
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"

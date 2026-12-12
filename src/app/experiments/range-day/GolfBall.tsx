@@ -6,7 +6,7 @@
  * Licensed under the Sketchfab Standard License. The same model as golf is weird.
  */
 
-import { useLoader } from "@react-three/fiber";
+import { useLoader } from "@react-three/fiber/legacy";
 import { useMemo } from "react";
 import { Box3, Mesh, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";

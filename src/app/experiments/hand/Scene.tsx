@@ -1,6 +1,6 @@
 'use client'
 
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber/legacy'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ACESFilmicToneMapping, DirectionalLight, Object3D, Vector3 } from 'three'
 
@@ -156,10 +156,14 @@ export default function Scene() {
         }}
       >
         <Canvas
-          shadows
           dpr={[1, 2]}
           camera={{ position: [0, -1, 12], fov: 24, near: 0.1, far: 60 }}
-          gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
+          gl={{
+            antialias: false,
+            alpha: false,
+            powerPreference: 'high-performance',
+            shadows: true,
+          }}
           onCreated={({ gl }) => {
             gl.toneMapping = ACESFilmicToneMapping
             gl.toneMappingExposure = 1

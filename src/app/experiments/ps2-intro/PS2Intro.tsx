@@ -1,22 +1,35 @@
-"use client"
+'use client'
 
-import { Bloom, EffectComposer } from "@react-three/postprocessing"
-import { useFrame } from "@react-three/fiber"
-import { Environment, MeshTransmissionMaterial, Trail, useTexture } from "@react-three/drei/legacy"
-
-import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useFrame, useThree } from '@react-three/fiber'
 import {
+  Environment,
+  MeshTransmissionMaterial,
+  Trail,
+  useEnvironment,
+  useTexture,
+} from '@react-three/drei/webgpu'
+import { useRenderPipeline } from '@react-three/tsl'
+
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  AdditiveBlending,
   Color,
   InstancedMesh,
   Object3D,
   RepeatWrapping,
-} from "three"
-import type { Group, Mesh } from "three"
+  SRGBColorSpace,
+} from 'three'
+import type { Group, Mesh } from 'three'
+import type { Line2 } from 'three/addons/lines/webgpu/Line2.js'
+import { MeshStandardNodeMaterial } from 'three/webgpu'
+import { texture } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 
-import { applyHeightFogShader } from "./heightFog"
-import { NoiseCloud } from "./NoiseCloud"
-import { fbm2 } from "./perlin2d"
-import { applyBoxWorldMapShader } from "./boxWorldMap"
+import { CONCRETE_TEXTURE, ENVIRONMENT_HDR } from './assets'
+import { heightFogOutput } from './heightFog'
+import { NoiseCloud } from './NoiseCloud'
+import { fbm2 } from './perlin2d'
+import { boxWorldUv } from './boxWorldMap'
 
 // --- Grid of concrete columns -------------------------------------------
 
@@ -41,9 +54,10 @@ const FOG_BOUNDS_PADDING = SPACING * 3
 const CLOUD_BOUNDS_PADDING = SPACING * 5
 const CLOUD_Y = 0.45
 const CLOUD_OPACITY = 0.38
-const CONCRETE_TEXTURE = "/concrete.jpg"
 const CONCRETE_TILE = 0.45
-const ENV_PRESET = "city" as const
+/** Scene fog range; the columns' own fog reuses it for its distance part. */
+export const FOG_NEAR = 6
+export const FOG_FAR = 42
 
 const heightFogOptions = {
   fogHeight: FOG_HEIGHT,
@@ -51,6 +65,8 @@ const heightFogOptions = {
   fogInnerHalfDepth: GRID_DEPTH / 2,
   fogHalfWidth: GRID_WIDTH / 2 + FOG_BOUNDS_PADDING,
   fogHalfDepth: GRID_DEPTH / 2 + FOG_BOUNDS_PADDING,
+  fogNear: FOG_NEAR,
+  fogFar: FOG_FAR,
   distanceFogStrength: 0.22,
 } as const
 
@@ -91,9 +107,7 @@ function makeColumns(seed: number): Column[] {
       const z = row * SPACING - GRID_DEPTH / 2
       const height = MIN_HEIGHT + rng() * (MAX_HEIGHT - MIN_HEIGHT)
       const shade =
-        SHADE_MIN +
-        ((gridNoise - VOID_THRESHOLD) / (1 - VOID_THRESHOLD)) *
-        (SHADE_MAX - SHADE_MIN)
+        SHADE_MIN + ((gridNoise - VOID_THRESHOLD) / (1 - VOID_THRESHOLD)) * (SHADE_MAX - SHADE_MIN)
       const phase = rng() * Math.PI * 2
       const pulseSpeed = 0.05 + rng() * 0.08
       columns.push({ x, z, height, shade, phase, pulseSpeed })
@@ -115,18 +129,26 @@ function ConcreteColumns() {
   const concreteMap = useTexture(CONCRETE_TEXTURE, (map) => {
     map.wrapS = RepeatWrapping
     map.wrapT = RepeatWrapping
+    map.colorSpace = SRGBColorSpace
   })
-  const [columns] = useState(() =>
-    makeColumns((Math.random() * 0x7fffffff) | 0),
-  )
+  const [columns] = useState(() => makeColumns((Math.random() * 0x7fffffff) | 0))
   const columnCount = columns.length
-  const onBeforeCompile = useMemo(
-    () => (shader: Parameters<typeof applyHeightFogShader>[0]) => {
-      applyBoxWorldMapShader(shader, CONCRETE_TILE)
-      applyHeightFogShader(shader, heightFogOptions)
-    },
-    [],
-  )
+  const material = useMemo(() => {
+    const concrete = new MeshStandardNodeMaterial({
+      color: '#ffffff',
+      metalness: 0.08,
+      roughness: 0.82,
+      envMapIntensity: 0.35,
+      // The height fog below replaces the scene fog on the columns.
+      fog: false,
+    })
+    // World-space UVs per face, so the concrete keeps its scale as columns stretch.
+    concrete.colorNode = texture(concreteMap, boxWorldUv(CONCRETE_TILE))
+    concrete.outputNode = heightFogOutput(heightFogOptions)
+    return concrete
+  }, [concreteMap])
+
+  useEffect(() => () => material.dispose(), [material])
 
   useLayoutEffect(() => {
     const mesh = meshRef.current
@@ -162,22 +184,12 @@ function ConcreteColumns() {
   return (
     <instancedMesh
       ref={meshRef}
-      args={[undefined, undefined, columnCount]}
+      args={[undefined, material, columnCount]}
       castShadow
       receiveShadow
       frustumCulled={false}
     >
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial
-        map={concreteMap}
-        color="#ffffff"
-        metalness={0.08}
-        roughness={0.82}
-        envMapIntensity={0.35}
-        fog
-        onBeforeCompile={onBeforeCompile}
-        customProgramCacheKey={() => "ps2-column-height-fog-v8-box-uv"}
-      />
     </instancedMesh>
   )
 }
@@ -210,13 +222,11 @@ function GlassCube({ config }: { config: CubeConfig }) {
   })
 
   return (
-    <mesh
-      ref={ref}
-      position={config.position}
-      rotation={[config.tilt, config.tilt * 0.5, 0]}
-    >
+    <mesh ref={ref} position={config.position} rotation={[config.tilt, config.tilt * 0.5, 0]}>
       <boxGeometry args={[config.size, config.size, config.size]} />
       <MeshTransmissionMaterial
+        // three's own transmission pass, instead of a scene render per cube.
+        transmissionSampler
         color="#ffffff"
         transmission={1}
         thickness={0.35}
@@ -248,20 +258,30 @@ type LightConfig = {
 }
 
 const LIGHTS: LightConfig[] = [
-  { color: "#ff2d4b", radius: 5.6, height: 4.4, speed: 0.2, phase: 0.0, wobble: 1.1 },
-  { color: "#ff9a1f", radius: 4.4, height: 5.2, speed: -0.26, phase: 1.9, wobble: 0.8 },
-  { color: "#37e06b", radius: 6.2, height: 4.0, speed: 0.167, phase: 3.6, wobble: 1.4 },
-  { color: "#9b5cff", radius: 5.0, height: 5.6, speed: -0.22, phase: 5.1, wobble: 1.0 },
+  { color: '#ff2d4b', radius: 5.6, height: 4.4, speed: 0.2, phase: 0.0, wobble: 1.1 },
+  { color: '#ff9a1f', radius: 4.4, height: 5.2, speed: -0.26, phase: 1.9, wobble: 0.8 },
+  { color: '#37e06b', radius: 6.2, height: 4.0, speed: 0.167, phase: 3.6, wobble: 1.4 },
+  { color: '#9b5cff', radius: 5.0, height: 5.6, speed: -0.22, phase: 5.1, wobble: 1.0 },
 ]
+
+// The trail is a screen-space line, so its width is in pixels.
+const TRAIL_WIDTH = 3
 
 function WhirlingLight({ config }: { config: LightConfig }) {
   const ref = useRef<Group>(null)
+  const trailRef = useRef<Line2>(null)
+
+  // The trail fades by darkening toward its tail. Added on top of the scene,
+  // the dark end fades into it instead of drawing a dark streak.
+  useLayoutEffect(() => {
+    const material = trailRef.current?.material
+    if (!material || Array.isArray(material)) return
+    material.blending = AdditiveBlending
+    material.depthWrite = false
+  }, [])
   // HDR-boosted color so the orb blooms like the trail instead of relying on
   // a fake halo sprite.
-  const orbColor = useMemo(
-    () => new Color(config.color).multiplyScalar(6),
-    [config.color],
-  )
+  const orbColor = useMemo(() => new Color(config.color).multiplyScalar(6), [config.color])
 
   useFrame((state) => {
     const group = ref.current
@@ -276,19 +296,15 @@ function WhirlingLight({ config }: { config: LightConfig }) {
 
   return (
     <Trail
-      width={1.5}
+      ref={trailRef}
+      width={TRAIL_WIDTH}
       length={24}
       color={config.color}
       decay={1.1}
-      attenuation={(w) => w * w}
+      attenuation={(t) => t}
     >
       <group ref={ref}>
-        <pointLight
-          color={config.color}
-          intensity={28}
-          distance={16}
-          decay={2}
-        />
+        <pointLight color={config.color} intensity={28} distance={16} decay={2} />
         <mesh>
           <sphereGeometry args={[0.04, 24, 24]} />
           <meshBasicMaterial color={orbColor} toneMapped={false} />
@@ -298,19 +314,80 @@ function WhirlingLight({ config }: { config: LightConfig }) {
   )
 }
 
+// --- Bloom ---------------------------------------------------------------
+
+const BLOOM_STRENGTH = 0.35
+const BLOOM_RADIUS = 0.2
+const BLOOM_THRESHOLD = 0.2
+const BLOOM_SMOOTHING = 0.5
+
+/** Adds bloom on top of the scene pass for as long as it's mounted. */
+function Bloom() {
+  useRenderPipeline(({ renderPipeline, passes }) => {
+    const sceneColor = passes.scenePass.getTextureNode()
+    const glow = bloom(sceneColor, BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD)
+    glow.smoothWidth.value = BLOOM_SMOOTHING
+    renderPipeline.outputNode = sceneColor.add(glow)
+  })
+  return null
+}
+
+// --- Loading -------------------------------------------------------------
+
+// Start both downloads as soon as this module loads, before the canvas and its
+// renderer exist. The components below then find them in the loader cache.
+useTexture.preload(CONCRETE_TEXTURE)
+useEnvironment.preload({ files: ENVIRONMENT_HDR })
+
+/** Frames drawn out of sight after compiling, to build the passes and pipelines. */
+const WARMUP_FRAMES = 3
+
+/**
+ * Mounts with the rest of the scene, so only once every asset has loaded.
+ * Compiles the scene's shaders, draws a few frames while the canvas is still
+ * hidden, then reports ready, so the intro fades in whole and without hitches.
+ */
+function ReadyWhenCompiled({ onReady }: { onReady: () => void }) {
+  const renderer = useThree((state) => state.renderer)
+  const scene = useThree((state) => state.scene)
+  const camera = useThree((state) => state.camera)
+  const framesLeft = useRef<number | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    renderer
+      .compileAsync(scene, camera)
+      // A failed precompile only costs a hitch; the frames below still compile.
+      .catch(() => {})
+      .then(() => {
+        if (!cancelled) framesLeft.current = WARMUP_FRAMES
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [renderer, scene, camera])
+
+  useFrame(() => {
+    if (framesLeft.current === null) return
+    framesLeft.current -= 1
+    if (framesLeft.current > 0) return
+    framesLeft.current = null
+    onReady()
+  })
+
+  return null
+}
+
 // --- Scene ---------------------------------------------------------------
 
-export function PS2IntroScene() {
+export function PS2IntroScene({ onReady }: { onReady: () => void }) {
   return (
-    <>
+    // One boundary, so nothing pops in on its own.
+    <Suspense fallback={null}>
       {/* Night-city HDR for reflections/refractions; backdrop stays black. */}
-      <Suspense fallback={null}>
-        <Environment preset={ENV_PRESET} background={false} />
-      </Suspense>
+      <Environment files={ENVIRONMENT_HDR} background={false} />
 
-      <Suspense fallback={null}>
-        <ConcreteColumns />
-      </Suspense>
+      <ConcreteColumns />
 
       <NoiseCloud
         width={GRID_WIDTH + CLOUD_BOUNDS_PADDING * 2}
@@ -331,16 +408,8 @@ export function PS2IntroScene() {
         <WhirlingLight key={index} config={config} />
       ))}
 
-      <Suspense fallback={null}>
-        <EffectComposer multisampling={4}>
-          <Bloom
-            intensity={1.1}
-            luminanceThreshold={0.2}
-            luminanceSmoothing={0.5}
-            mipmapBlur
-          />
-        </EffectComposer>
-      </Suspense>
-    </>
+      <Bloom />
+      <ReadyWhenCompiled onReady={onReady} />
+    </Suspense>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { Canvas } from "@react-three/fiber"
+import { Canvas } from "@react-three/fiber/legacy"
 import {
   ChevronDown,
   Dices,
@@ -230,7 +230,6 @@ export default function Page() {
       <Canvas
         className={styles.canvas}
         dpr={[1, 1.5]}
-        shadows
         camera={{
           position: [30.5, 25, 37.5],
           fov: 43,
@@ -241,6 +240,7 @@ export default function Page() {
           antialias: true,
           alpha: false,
           powerPreference: "high-performance",
+          shadows: true,
         }}
         fallback={
           <p className={styles.fallback}>

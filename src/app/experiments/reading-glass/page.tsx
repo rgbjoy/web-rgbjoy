@@ -1,6 +1,6 @@
 "use client"
 
-import { Canvas } from "@react-three/fiber"
+import { Canvas } from "@react-three/fiber/legacy"
 import Image from "next/image"
 import { Fragment, useEffect, useRef, useState } from "react"
 

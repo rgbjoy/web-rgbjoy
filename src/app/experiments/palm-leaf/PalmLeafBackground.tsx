@@ -1,7 +1,7 @@
 "use client"
 
 import { OrbitControls } from "@react-three/drei"
-import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { Canvas, useFrame, useThree } from "@react-three/fiber/legacy"
 import type { RefObject } from "react"
 import {
   memo,
@@ -491,9 +491,8 @@ export const ShaderPalmLeafCanvas = memo(function ShaderPalmLeafCanvas() {
   return (
     <Canvas
       className={styles.canvas}
-      shadows
       camera={{ position: CAMERA_POSITION, fov: 45 }}
-      gl={{ antialias: false, alpha: false }}
+      gl={{ antialias: false, alpha: false, shadows: true }}
       onCreated={({ gl }) => {
         gl.shadowMap.type = PCFShadowMap
       }}

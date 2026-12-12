@@ -1,6 +1,6 @@
 "use client"
 
-import { Canvas } from "@react-three/fiber"
+import { Canvas } from "@react-three/fiber/legacy"
 import { Info, Plus } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 

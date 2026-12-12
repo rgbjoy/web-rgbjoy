@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber/legacy";
 import { useEffect, useMemo, useRef } from "react";
 import { Group, MathUtils, Vector3 } from "three";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";

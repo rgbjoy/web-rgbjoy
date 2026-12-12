@@ -1,6 +1,6 @@
 "use client"
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { Canvas, useFrame, useThree } from "@react-three/fiber/legacy"
 import GUI from "lil-gui"
 import { memo, useEffect, useRef, type FC } from "react"
 import {

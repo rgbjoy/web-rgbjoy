@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber/legacy";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CLUBS, hintForShot, type HudState, type ShotResult } from "./game";
@@ -212,12 +212,12 @@ export default function Page() {
       <Canvas
         className={styles.canvas}
         dpr={1}
-        shadows="percentage"
         camera={{ position: [0, 1.05, 2.6], fov: 46, near: 0.05, far: 260 }}
         gl={{
           antialias: false,
           alpha: false,
           powerPreference: "high-performance",
+          shadows: "percentage",
         }}
       >
         <RangeScene

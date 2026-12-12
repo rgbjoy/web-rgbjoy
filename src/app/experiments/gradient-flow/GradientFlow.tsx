@@ -1,6 +1,6 @@
 "use client"
 
-import { useFrame } from "@react-three/fiber"
+import { useFrame } from "@react-three/fiber/legacy"
 import GUI from "lil-gui"
 import { useEffect, useMemo, useRef } from "react"
 import { Vector3, type ShaderMaterial } from "three"

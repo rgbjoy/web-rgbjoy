@@ -1,6 +1,6 @@
 'use client'
 
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber/legacy'
 import GUI from 'lil-gui'
 import { Suspense, useEffect, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
@@ -174,7 +174,6 @@ export function FrostedHandCanvas({
   return (
     <Canvas
       className={className}
-      shadows
       dpr={[1, 2]}
       camera={{
         position: [0, 0, CAMERA_Z],
@@ -182,18 +181,14 @@ export function FrostedHandCanvas({
         near: 0.2,
         far: 18,
       }}
-      gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
+      gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', shadows: true }}
       onCreated={({ camera }) => {
         camera.lookAt(new Vector3(0, 0, 0))
         onCanvasCreated?.()
       }}
       fallback={null}
     >
-      <Stage
-        scrollBridge={scrollBridge}
-        reducedMotion={reducedMotion}
-        onReady={onReady}
-      />
+      <Stage scrollBridge={scrollBridge} reducedMotion={reducedMotion} onReady={onReady} />
     </Canvas>
   )
 }

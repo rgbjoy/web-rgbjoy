@@ -1,7 +1,7 @@
 "use client"
 
 import { ScreenQuad } from "@react-three/drei/legacy"
-import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { Canvas, useFrame, useThree } from "@react-three/fiber/legacy"
 import GUI from "lil-gui"
 import { memo, useEffect, useMemo, useRef, type FC } from "react"
 import { ShaderMaterial, Vector2, Vector3 } from "three"

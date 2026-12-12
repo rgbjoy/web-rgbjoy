@@ -1,6 +1,6 @@
 "use client"
 
-import { useFrame } from "@react-three/fiber"
+import { useFrame } from "@react-three/fiber/legacy"
 import {
   Environment,
   OrbitControls,

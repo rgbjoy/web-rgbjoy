@@ -1,6 +1,6 @@
 'use client'
 
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useFrame, useLoader, useThree } from '@react-three/fiber/legacy'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   Box3,

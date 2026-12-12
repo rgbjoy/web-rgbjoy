@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber/legacy";
 
 import { RectangleFarmCanvas } from "./RectangleFarm";
 import styles from "./page.module.css";
