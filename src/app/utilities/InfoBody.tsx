@@ -13,7 +13,12 @@ export function InfoBody({ node, count = Infinity, renderText = text => text, on
       return <span key={key}>{content}</span>
     }
     if (node.type === 'linebreak') { return <br key={key} /> }
-    const children = node.children?.map((child, index, siblings) => render(child, index, offset + siblings.slice(0, index).reduce((sum, sibling) => sum + infoText(sibling).length + (sibling.type === 'paragraph' ? 1 : 0), 0)))
+    let nextOffset = offset
+    const children = node.children?.map((child, index) => {
+      const element = render(child, index, nextOffset)
+      nextOffset += infoText(child).length + (child.type === 'paragraph' ? 1 : 0)
+      return element
+    })
     if (node.type === 'paragraph') { return <p key={key}>{children}</p> }
     if (node.type === 'link' && node.url && safeInfoUrl(node.url)) {
       if (node.url === '#contact' && onContact) return <button key={key} type="button" className={linkClass} onClick={onContact}>{children}</button>

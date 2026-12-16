@@ -7,8 +7,9 @@ import { GET as getText } from '../llms.txt/route'
 import { GET as getSchema } from '../openapi.json/route'
 import { GET as getPrompt } from '../prompt.md/route'
 import sitemap from '../sitemap'
-import { getPublicCatalog } from '../server/content'
+import { getInfo, getPublicCatalog, getSeo } from '../server/content'
 import { EXPERIMENTS } from './experiments'
+import { SITE } from './site'
 import { serializeJsonLd } from './structured-data'
 
 const initialCatalog = await getPublicCatalog()
@@ -36,6 +37,23 @@ test('an empty CMS project table publishes no fallback projects', async () => {
 })
 
 describe('public portfolio discovery', () => {
+  test('the migrated bio, search metadata and public profiles agree', async () => {
+    const info = await getInfo()
+    const { lead, invite, linkLabel } = SITE.intro
+    expect(infoText(infoDocument(info).root)).toBe([lead, invite, linkLabel].filter(Boolean).join(' ') + '.')
+    expect(await getSeo()).toEqual({ title: SITE.title, description: SITE.description })
+    const catalog = await (await GET(new Request('https://rgbjoy.com/api/catalog'))).json()
+    expect(catalog).toMatchObject({ profile: { name: SITE.author, description: SITE.description } })
+    for (const response of [await getText(), await getPrompt()]) {
+      const text = await response.text()
+      expect(text).toContain(SITE.description)
+      expect(text).toContain('### AI agent consulting')
+      expect(text).toContain('### Code review')
+      expect(text).toContain(`(${SITE.url}/studio/estimate)`)
+      expect(text).not.toContain('/studio#estimate')
+    }
+  })
+
   test('serves the conversation guide as fetcher-compatible plain text with the full catalog', async () => {
     const response = await getPrompt()
     expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
@@ -95,6 +113,7 @@ describe('public portfolio discovery', () => {
     for (const entry of initialCatalog) expect(text).toContain(`](${entry.url})`)
     const urls = (await sitemap()).map((entry) => entry.url)
     expect(urls).toContain('https://rgbjoy.com/directory')
+    expect(urls).toContain('https://rgbjoy.com/studio/estimate')
     for (const experiment of EXPERIMENTS)
       expect(urls).toContain(`https://rgbjoy.com${experiment.href}`)
     expect(urls.every((url) => new URL(url).hostname === 'rgbjoy.com')).toBe(true)
@@ -284,6 +303,7 @@ test('shared cache reuses snapshots and rotates after every content table change
   expect(cacheStats.batches - batches).toBe(1)
   const writes = [
     "UPDATE site_info SET lead=lead WHERE id=1",
+    "UPDATE studio_settings SET copy=copy WHERE id=1",
     "UPDATE seo_settings SET title=title WHERE path='/'",
     "UPDATE projects SET hidden=hidden WHERE id=(SELECT id FROM projects LIMIT 1)",
     "INSERT INTO site_media (kind,version) VALUES ('social','test-cache-version')",
@@ -367,7 +387,7 @@ test('SEO tab saves text and both images together, preserving published data on 
   try {
     const data = new FormData()
     data.set('title', 'Saved together'); data.set('description', 'Unified SEO save')
-    for (const [kind, variants] of Object.entries(IMAGE_VARIANTS)) for (const variant of variants) {
+    for (const kind of ['icon', 'social'] as const) for (const variant of IMAGE_VARIANTS[kind]) {
       const png = new PNG({ width: variant.width, height: variant.height }); png.data.fill(255)
       data.set(`${kind}:${variant.file}`, new Blob([Uint8Array.from(PNG.sync.write(png))], {type:'image/png'}), variant.file)
     }

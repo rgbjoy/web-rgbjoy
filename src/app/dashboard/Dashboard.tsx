@@ -1,31 +1,36 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import type { SiteMedia } from '../data/media'
-import { useEffect, useState, type FormEvent } from 'react'
+import type { StudioSettings } from '../data/studio'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { StoredProject, SiteInfo, SeoSetting } from '../data/content'
 import styles from './dashboard.module.css'
 
 import { SaveTarget } from './SaveAction'
 import InfoEditor from './InfoEditor'
+import StudioEditor from './StudioEditor'
 import { ProjectList, SeoEditor } from './Editors'
+import ThoughtsEditor from './ThoughtsEditor'
+import { sectionFor } from './sections'
 
-type Data = { media: SiteMedia[]; projects: StoredProject[]; info: SiteInfo; seo: SeoSetting[] }
-export default function Dashboard() {
+type Data = { media: SiteMedia[]; projects: StoredProject[]; info: SiteInfo; studio: StudioSettings; seo: SeoSetting[] }
+export default function Dashboard({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [saveTarget, setSaveTarget] = useState<HTMLDivElement | null>(null)
-  const [section, setSection] = useState<'Info' | 'Projects' | 'SEO'>('Info')
+  const section = sectionFor(usePathname())
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const [needsLogin, setNeedsLogin] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
   const [refresh, setRefresh] = useState(0)
-  const [notice, setNotice] = useState('')
-  const saved = () => { setNotice('Saved. Your changes are live.'); setRefresh(value => value + 1); router.refresh() }
+  const [savedSection, setSavedSection] = useState<typeof section>()
+  const [draftPending, setDraftPending] = useState(false)
+  const saved = () => { setSavedSection(section); setRefresh(value => value + 1); router.refresh() }
   useEffect(() => {
     const controller = new AbortController()
     fetch('/dashboard/api', { signal: controller.signal }).then(async response => {
-      if (response.status === 401) { setNeedsLogin(true); return }
+      if (response.status === 401) { setData(null); setNeedsLogin(true); return }
       if (!response.ok) throw new Error('Could not load settings.')
       setNeedsLogin(false)
       setData(await response.json())
@@ -48,10 +53,13 @@ export default function Dashboard() {
     finally { setSigningIn(false) }
   }
   async function logout() {
+    if (draftPending && !window.confirm('Sign out and lose unsaved changes to your thought?')) return
     try {
       const response = await fetch('/dashboard/logout', { method: 'POST' })
       if (!response.ok) throw new Error('Could not sign out.')
       setData(null)
+      setDraftPending(false)
+      setSavedSection(undefined)
       setNeedsLogin(true)
       setError('')
     } catch { setError('Could not sign out. Please try again.') }
@@ -71,13 +79,16 @@ export default function Dashboard() {
     </form>}
     {!data && !error && !needsLogin && <p>Loading…</p>}
     {data && <>
-      <nav className={styles.tabs} aria-label="Dashboard sections">{(['Info', 'Projects', 'SEO'] as const).map(name =>
-        <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => { setSection(name); setNotice('') }}>{name}</button>
-      )}</nav>
-      <h2>{section}</h2>
-      <p role="status">{notice}</p>
+      {children}
+      {section && section === savedSection && <p role="status">Saved. Your changes are live.</p>}
       <div hidden={section !== 'Info'}><SaveTarget.Provider value={section === 'Info' ? saveTarget : null}><InfoEditor key={JSON.stringify(data.info)} info={data.info} saved={saved} /></SaveTarget.Provider></div>
+      <div hidden={section !== 'Studio'}><SaveTarget.Provider value={section === 'Studio' ? saveTarget : null}>
+        <StudioEditor key={data.studio.version} studio={data.studio} saved={saved} />
+      </SaveTarget.Provider></div>
       <div hidden={section !== 'Projects'}><SaveTarget.Provider value={section === 'Projects' ? saveTarget : null}><ProjectList key={JSON.stringify(data.projects)} projects={data.projects} saved={saved} /></SaveTarget.Provider></div>
+      <div hidden={section !== 'Thoughts'}><SaveTarget.Provider value={section === 'Thoughts' ? saveTarget : null}>
+        <ThoughtsEditor active={section === 'Thoughts'} onPendingChange={setDraftPending} />
+      </SaveTarget.Provider></div>
       <div hidden={section !== 'SEO'}><SaveTarget.Provider value={section === 'SEO' ? saveTarget : null}><SeoEditor key={JSON.stringify([data.seo, data.media])} seo={data.seo[0]} media={data.media} saved={saved} /></SaveTarget.Provider></div>
     </>}
     <div className={styles.saveBar}><div ref={setSaveTarget} className={styles.saveBarInner} /></div>

@@ -10,8 +10,6 @@
   isolation: isolate;
   pointer-events: auto;
   width: 100%;
-  --section-gap: 72px;
-  --lockup-h: 76px;
   --font-display: var(--font-instrument-serif), Georgia, serif;
   --font-label: var(--font-geist-mono), monospace;
   --hairline: color-mix(in srgb, var(--fg) 22%, transparent);
@@ -42,68 +40,156 @@
   color: var(--bg);
 }
 
-/* Hero */
+/* Studio */
 
-.hero {
-  max-width: 640px;
-  padding: 56px 0 var(--section-gap);
+.hero .title,
+.lead,
+.service p {
+  white-space: pre-line;
 }
 
-/* The masthead's display face, at the masthead's size. */
+.hero,
+.service {
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(210px, 22vw, 280px);
+  align-items: center;
+  justify-items: start;
+  column-gap: 32px;
+  padding: clamp(32px, 4vw, 60px) 0 clamp(48px, 6vw, 88px);
+}
+
 .title {
-  margin: 0;
-  font-family: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
-  font-size: clamp(44px, 9vw, 68px);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: 0;
+  font: 400 clamp(42px, 5.65vw, 76px) / 1.04 var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .lead {
   margin-top: 20px;
-  max-width: 520px;
-  color: var(--muted);
+  font: clamp(17px, 1.5vw, 20px) / 1.5 var(--font-geist-sans), system-ui, sans-serif;
+  text-wrap: pretty;
 }
 
-/* Sections */
+.contact {
+  max-width: 100%;
+  margin-top: 24px;
+  padding: 12px 24px 10px; /* Center the Geist label optically. */
+  border: 0;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  cursor: pointer;
+  font: 500 16px / 1.4 var(--font-geist-sans), system-ui, sans-serif;
+  transition: background var(--rollover-fade);
+}
 
-.section {
-  position: relative;
-  padding-block: var(--section-gap);
+.portrait {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: end;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid var(--hairline);
+  filter: grayscale(1);
+  transition: filter 0.4s ease;
 }
 
 .heading {
-  /* Anchor jumps land with the section's own gap above, clear of the floating menu. */
-  scroll-margin-top: calc(var(--section-gap) + 24px);
-  display: flex;
-  align-items: baseline;
-  gap: var(--gap);
-  margin: 0 0 24px;
-  font-weight: inherit;
+  scroll-margin-top: var(--menu-clearance);
+  border-top: 1px solid color-mix(in srgb, var(--fg) 42%, transparent);
+  padding: 12px 0 8px;
+  font: 400 11px / 1.4 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.headingName {
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
+.services {
+  list-style: none;
 }
 
-.headingRule {
-  flex: 1;
-  align-self: center;
-  height: 1px;
-  background: var(--hairline);
+.service {
+  display: grid;
+  grid-template-columns: minmax(220px, 31%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
 }
 
-.headingIndex {
-  color: var(--faint);
+.service + .service {
+  border-top: 1px dotted color-mix(in srgb, var(--fg) 34%, transparent);
 }
 
-.intro {
-  max-width: 560px;
-  margin-bottom: 28px;
+.service h3 {
+  font: 400 clamp(28px, 2.45vw, 36px) / 1.12 var(--font-display);
+}
+
+.service p,
+.estimateHeader p {
   color: var(--muted);
+  font: 16px / 1.5 var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.service a,
+.estimateHeader a {
+  width: fit-content;
+  font: 14px / 1.5 var(--font-geist-sans), system-ui, sans-serif;
+  text-underline-offset: 4px;
+  transition: color var(--rollover-fade);
+}
+
+.service a {
+  scroll-margin-top: var(--menu-clearance);
+}
+
+@media (hover: hover) {
+  .portrait:hover { filter: none; }
+  .contact:hover { background: var(--rollover-seed, var(--fg)); }
+  .service a:hover,
+  .estimateHeader a:hover { color: var(--rollover-seed, var(--fg)); }
+}
+
+.contact:focus-visible,
+.service a:focus-visible,
+.estimateHeader a:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 4px;
+}
+
+@media (max-width: 680px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 30vw;
+    column-gap: 12px;
+    padding: 24px 0 44px;
+  }
+
+  .title { font-size: clamp(36px, 10.9vw, 60px); }
+  .hero .title { grid-column: 1 / -1; }
+  .portrait { grid-row: 2 / 4; }
+  .contact { margin-top: 16px; }
+
+  .service {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 16px 0;
+  }
+
+  .service a { padding: 5px 0; }
+}
+
+/* Estimate */
+
+.estimateHeader {
+  padding: 28px 0 32px;
+}
+
+.estimateHeader .title {
+  margin: 24px 0 12px;
+  font-size: clamp(40px, 5vw, 60px);
 }
 
 /* Estimator: questions on the left, the running total pinned beside them. */
@@ -471,15 +557,6 @@
   cursor: default;
 }
 
-.estimateTitle {
-  scroll-margin-top: calc(var(--section-gap) + 24px);
-  margin: 0 0 12px;
-  font-family: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
-  font-size: 36px;
-  font-weight: 400;
-  line-height: 1.2;
-}
-
 /* Every step confirmed: a slow ring breathes out from the button to say it's ready to send.
    The global reduced-motion reset stops it. */
 .ctaReady {
@@ -502,138 +579,6 @@
   text-align: center;
 }
 
-/* Prose, with Tom beside it */
-
-.about {
-  display: grid;
-  grid-template-columns: minmax(0, 640px) 280px;
-  justify-content: space-between;
-  gap: 48px;
-  align-items: start;
-}
-
-.prose {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.prose p:first-child {
-  color: var(--muted);
-}
-
-.proseClose {
-  margin-top: 8px;
-  font-family: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
-  font-size: 30px;
-  line-height: 1.35;
-}
-
-/* Solid highlight, the text knocked out of it, carried onto every wrapped line.
-   White with black text on the dark theme; it flips with the theme. */
-.proseClose mark {
-  padding: 0 0.2em;
-  background: var(--fg);
-  color: var(--bg);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-.portrait {
-  margin: 0;
-}
-
-/* A cutout, so no frame: it stands on a hairline where the photo cuts off, in
-   the site's black and white until it's looked at. */
-.portraitImage {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-bottom: 1px solid var(--hairline);
-  filter: grayscale(1);
-  transition: filter 0.4s ease;
-}
-
-@media (hover: hover) {
-  .portrait:hover .portraitImage {
-    filter: none;
-  }
-}
-
-.portraitCaption {
-  margin-top: 8px;
-  color: var(--faint);
-  font-size: 13px;
-}
-
-/* Details */
-
-.details {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 48px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.detail {
-  padding: 16px 0;
-  border-top: 1px solid var(--hairline);
-}
-
-.detailTitle {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
-.detailText {
-  max-width: 42em;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-/* Process */
-
-.process {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.processStep {
-  padding: 16px 0 24px;
-  border-top: 1px solid var(--hairline);
-}
-
-.processIndex {
-  color: var(--faint);
-  font-size: 13px;
-}
-
-.processTitle {
-  margin: 6px 0 0;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
-}
-
-.processText {
-  max-width: 42em;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
 /* Narrow screens only: the running total, pinned to the bottom edge. */
 .peek {
   display: none;
@@ -641,35 +586,15 @@
 
 @media (max-width: 860px) {
   .page {
-    --section-gap: 48px;
     --menu-clearance: 80px;
-  }
-
-  .hero {
-    padding-top: 32px;
   }
 
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The photo leads, smaller, above what it's beside on a wide screen. */
-  .about {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .portrait {
-    order: -1;
-    width: 200px;
-  }
-
   .summary {
     position: static;
-  }
-
-  .process {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .peek {
@@ -818,17 +743,12 @@
     color: var(--faint);
   }
 
-  .page {
+  .page:has(.peek) {
     padding-bottom: 120px;
   }
 }
 
 @media (max-width: 640px) {
-  .details,
-  .process {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   /* A confirmed answer drops under its question rather than squeezing beside it. */
   .questionHeader {
     grid-template-columns: 3ch minmax(0, 1fr) auto;

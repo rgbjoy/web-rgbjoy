@@ -1,0 +1,103 @@
+.page {
+  width: min(100%, calc(680px + var(--gutter) * 2));
+  margin: 0 auto;
+  padding: clamp(40px, 6vw, 80px) var(--gutter) 96px;
+  pointer-events: auto;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  margin-bottom: 44px;
+}
+
+.heading h1,
+.list h2 {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.heading h1 {
+  font-size: clamp(46px, 7vw, 76px);
+  margin-bottom: 20px;
+}
+
+.meta,
+.archive,
+.list time,
+.footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.meta, .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.archive {
+  display: inline-block;
+  margin-bottom: 32px;
+}
+
+.meta time::before {
+  content: "·";
+  margin-right: 0.6em;
+}
+
+.list { list-style: none; }
+.list li { border-top: 1px solid rgb(0 0 0 / 30%); }
+.list a {
+  display: grid;
+  grid-template-columns: 116px 1fr;
+  gap: 20px;
+  padding: 28px 0;
+  text-decoration: none;
+}
+.list time { padding-top: 8px; }
+.list h2 { font-size: clamp(32px, 5vw, 42px); }
+.list p {
+  font: 17px/1.55 var(--font-geist-sans), sans-serif;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
+.body {
+  font: clamp(18px, 2vw, 20px)/1.7 var(--font-geist-sans), system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-wrap;
+}
+.body p { margin: 1em 0; }
+.body p:empty { min-height: 1em; }
+.body a, .list h2, .footer button { transition: color var(--rollover-fade); }
+
+.footer {
+  justify-content: space-between;
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid rgb(0 0 0 / 30%);
+}
+.footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .list a:hover h2, .body a:hover, .footer button:hover { color: var(--rollover-seed, var(--fg)); }
+}
+@media (max-width: 640px) {
+  .list a { grid-template-columns: 1fr; gap: 10px; padding: 22px 0; }
+  .list time { padding-top: 0; }
+}

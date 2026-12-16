@@ -4,13 +4,14 @@ import { createContext, useContext } from 'react'
 import { catalogExperiments, type CatalogEntry, type SiteInfo } from '../data/content'
 
 const PortfolioContext = createContext<CatalogEntry[]>([])
-const InfoContext = createContext<SiteInfo | null>(null)
+type PublicInfo = SiteInfo & { hasThoughts: boolean }
+const InfoContext = createContext<PublicInfo | null>(null)
 export function useInfo() {
   const info = useContext(InfoContext)
   if (!info) throw new Error("Missing site info provider")
   return info
 }
-export function PortfolioProvider({ entries, info, children }: { entries: CatalogEntry[]; info: SiteInfo; children: React.ReactNode }) {
+export function PortfolioProvider({ entries, info, children }: { entries: CatalogEntry[]; info: PublicInfo; children: React.ReactNode }) {
   return <InfoContext.Provider value={info}><PortfolioContext.Provider value={entries}>{children}</PortfolioContext.Provider></InfoContext.Provider>
 }
 export function usePortfolio() {

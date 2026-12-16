@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers"
 import { mediaUrl } from "./data/media"
-import { getPublicCatalog, getSeo, getInfo, getSettings } from "./server/content"
+import { getPublicCatalog, getSeo, getInfo, getSettings, hasPublishedThoughts } from "./server/content"
 import { getPageSeo } from "./server/page-seo"
 import { PortfolioProvider } from "./utilities/PortfolioProvider"
 import type { Metadata } from "next"
@@ -149,7 +149,7 @@ export default async function RootLayout({
       <body
         className={`${geistMono.variable} ${geistMono.className} ${geistSans.variable} ${plexSans.variable} ${plexMono.variable} ${instrumentSerif.variable}`}
       >
-        <PortfolioProvider entries={entries} info={info}>
+        <PortfolioProvider entries={entries} info={{ ...info, hasThoughts: await hasPublishedThoughts() }}>
         <PageTransitions />
         <SearchPalette />
         <RolloverChroma />

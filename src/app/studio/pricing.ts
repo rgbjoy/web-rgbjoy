@@ -22,7 +22,7 @@ export const SITE_TYPES: readonly SiteType[] = [
   {
     id: "landing",
     label: "One-page site",
-    description: "A single scrolling page: who you are, what you do, how to reach you.",
+    description: "Your work and contact details on one page.",
     price: [2000, 3500],
     weeks: [1, 2],
     unit: null,
@@ -30,7 +30,7 @@ export const SITE_TYPES: readonly SiteType[] = [
   {
     id: "business",
     label: "Small business site",
-    description: "A handful of pages built around your services and how customers find you.",
+    description: "A few pages about your business and services.",
     price: [4000, 7000],
     weeks: [3, 5],
     unit: "layouts",
@@ -38,7 +38,7 @@ export const SITE_TYPES: readonly SiteType[] = [
   {
     id: "cms",
     label: "Site you edit yourself",
-    description: "Pages, news, team, menus — all yours to change, in an editor shaped around your content.",
+    description: "Edit pages, menus, and news yourself.",
     price: [7000, 12000],
     weeks: [5, 8],
     unit: "layouts",
@@ -46,7 +46,7 @@ export const SITE_TYPES: readonly SiteType[] = [
   {
     id: "store",
     label: "Online store",
-    description: "Products, cart and checkout, with payments, shipping and tax set up properly.",
+    description: "Products, checkout, payments, shipping, and tax.",
     price: [9000, 18000],
     weeks: [6, 10],
     unit: "layouts",
@@ -54,7 +54,7 @@ export const SITE_TYPES: readonly SiteType[] = [
   {
     id: "app",
     label: "Web app or custom tool",
-    description: "Logins, dashboards, your own data — the thing a site builder can't do.",
+    description: "Accounts, dashboards, and your own data.",
     price: [15000, 35000],
     weeks: [8, 14],
     unit: "screens",

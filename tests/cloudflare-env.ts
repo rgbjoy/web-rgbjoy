@@ -47,6 +47,10 @@ database.exec(readFileSync(new URL('../migrations/0004_info_document.sql', impor
 database.exec(readFileSync(new URL('../migrations/0005_content_cache.sql', import.meta.url), 'utf8'))
 database.exec(readFileSync(new URL('../migrations/0006_availability_and_seo.sql', import.meta.url), 'utf8'))
 database.exec(readFileSync(new URL('../migrations/0007_project_platforms.sql', import.meta.url), 'utf8'))
+database.exec(readFileSync(new URL('../migrations/0008_agent_consulting.sql', import.meta.url), 'utf8'))
+database.exec(readFileSync(new URL('../migrations/0009_thoughts.sql', import.meta.url), 'utf8'))
+database.exec(readFileSync(new URL('../migrations/0010_model_prompting.sql', import.meta.url), 'utf8'))
+database.exec(readFileSync(new URL('../migrations/0011_studio.sql', import.meta.url), 'utf8'))
 export const cacheEntries = new Map<string, Response>()
 export const cacheStats = { reads: 0, writes: 0, batches: 0, fail: false }
 Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async () => ({
@@ -65,7 +69,8 @@ export const testEnv = {
   DASHBOARD_SESSION_SECRET: '',
   DASHBOARD_LOGIN_LIMIT: { limit: async () => ({ success: true }) },
   DB: {
-    prepare: (sql: string) => ({ sql, first: async () => database.query(sql).get(), bind: (...values: (string | number | null)[]) => ({ sql, values,
+    prepare: (sql: string) => ({ sql, first: async () => database.query(sql).get(), all: async () => ({ results: database.query(sql).all() }), bind: (...values: (string | number | null)[]) => ({ sql, values,
+      first: async () => database.query(sql).get(...values),
       run: async () => { const result = database.query(sql).run(...values); return { meta: { changes: result.changes } } },
     }) }),
     batch: async (statements: { sql: string; values?: (string | number | null)[] }[]) => { cacheStats.batches++; return database.transaction(() => statements.map(({ sql, values = [] }) => ({ results: database.query(sql).all(...values) })))() },

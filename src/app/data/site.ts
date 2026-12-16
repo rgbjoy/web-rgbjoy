@@ -1,29 +1,39 @@
+const author = "Tom Fletcher"
+const role = "AI agent prompter and consultant"
+const bio = `a former software engineer turned ${role}`
+
 /** Deployment identity and seed defaults; editable Info and SEO are stored in D1. */
 export const SITE = {
   name: "rgbjoy",
-  author: "Tom Fletcher",
+  author,
+  role,
   email: "tom@rgbjoy.com",
   url: "https://rgbjoy.com",
   handle: "@rgbjoy",
+  availabilityLabel: "Available for consulting",
 
   /** Browser tab and search result headline. */
-  title: "Tom Fletcher is a full-stack engineer and creative developer who designs and builds for the web, from client sites and product systems to shader experiments. Available for new work.",
+  title: `${author} — ${role}`,
 
   /** Search results and link previews. */
-  description:
-    "Tom Fletcher is a full-stack engineer and creative developer who designs and builds for the web, from client sites and product systems to shader experiments. Available for new work.",
+  description: `${author} is ${bio}. He helps teams choose the right AI model and prompt it effectively.`,
 
   /** Masthead copy. Split so the invite can end in the contact trigger. */
   intro: {
-    lead: "Hi, I'm Tom Fletcher. I love engineering, designing, and dreaming up amazing things for the web.",
-    invite: "If you'd like to work together,",
-    linkLabel: "contact me",
+    lead: `Hi, I'm ${author}, ${bio}. I know how different models work and how to prompt them effectively.`,
+    invite: "",
+    linkLabel: "Contact me",
   },
 } as const
 
 /** Studio page title and description, shared by its metadata and link previews. */
 export const STUDIO_SEO = {
-  title: "Studio — Tom Fletcher",
-  description:
-    "RGBJOY is the studio of Tom Fletcher, a full-stack engineer and designer who builds with AI tools and without the slop: what you need, the gaps filled, ready for how people use the web next. Price your site at the bottom.",
+  title: `AI agent consulting — ${author}`,
+  description: `${author} helps teams tailor prompts to each AI model, test the results, and review the code their agents produce.`,
+}
+
+export const ESTIMATE_PATH = "/studio/estimate"
+export const ESTIMATE_SEO = {
+  title: `Website and app estimate — ${author}`,
+  description: "Get a price range and timeline for a website or app, including design, features, and hosting.",
 }

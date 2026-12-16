@@ -8,11 +8,11 @@ export async function GET(request: Request) {
   const path = new URL(request.url).searchParams.get("path") ?? ""
   const page = await findPageSeo(path)
   if (!page) return new Response("Not found", { status: 404 })
-  const name = page.title.split(" — ")[0]
+  const name = page.title.slice(0, page.title.lastIndexOf(" — "))
   return new ImageResponse(<ShareCard name={name} />, {
     width: 1200,
     height: 630,
-    headers: { "Cache-Control": "public, max-age=86400" },
+    headers: { "Cache-Control": path === "/thoughts" || path.startsWith("/thoughts/") ? "no-store" : "public, max-age=86400" },
   })
 }
 
@@ -22,7 +22,7 @@ function ShareCard({ name }: { name: string }) {
       <div style={{ display: "flex", gap: 14 }}>
         {BARS.map(color => <div key={color} style={{ width: 44, height: 140, background: color }} />)}
       </div>
-      <div style={{ display: "flex", fontSize: name.length > 24 ? 72 : 96, lineHeight: 1.05, letterSpacing: -2 }}>{name}</div>
+      <div style={{ display: "flex", fontSize: name.length > 64 ? 48 : name.length > 24 ? 72 : 96, lineHeight: 1.05, letterSpacing: -2, wordBreak: "break-word" }}>{name}</div>
       <div style={{ display: "flex", fontSize: 32, color: "#8a8a8a" }}>rgbjoy.com</div>
     </div>
   )

@@ -1,7 +1,5 @@
-import type { Metadata } from 'next'
-import Dashboard from './Dashboard'
+import { DashboardTabs } from './sections'
 
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
+export default function DashboardPage() {
+  return <DashboardTabs current="Info" />
 }
-export default function DashboardPage() { return <Dashboard /> }

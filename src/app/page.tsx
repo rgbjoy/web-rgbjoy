@@ -262,9 +262,10 @@ function Masthead({
             </div>
           </div>
           {/* Fades in right after the intro has typed out; the load choreography finds it by data-intro. */}
-          <Link href="/studio" className={styles.pill} data-intro="studio">
-            Learn about the studio
-          </Link>
+          <div className={styles.introLinks} data-intro="studio">
+            <Link href="/studio" className={styles.pill}>Work with me</Link>
+            {info.hasThoughts && <Link href="/thoughts" className={styles.pill} prefetch={false}>Thoughts</Link>}
+          </div>
         </div>
       </div>
     </header>
@@ -639,7 +640,7 @@ export default function Home() {
           >
             <Link href="/studio" className={styles.availabilityAction}>
               <span className={styles.availabilityDot} aria-hidden="true" />
-              Available for new work
+              {SITE.availabilityLabel}
               <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
             </Link>
             <button type="button" className={styles.availabilityClose} onClick={dismissAvailability} aria-label="Dismiss availability message" title="Dismiss">

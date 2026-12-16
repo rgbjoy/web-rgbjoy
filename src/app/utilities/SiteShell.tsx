@@ -14,7 +14,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react"
-import { SITE } from "../data/site"
+import { ESTIMATE_PATH, SITE } from "../data/site"
 import pageStyles from "../page.module.css"
 import { AiPromptDialog } from "./AskAboutWork/AiPromptDialog"
 import brandStyles from "./Brand.module.css"
@@ -34,6 +34,7 @@ type ShellHandlers = {
 }
 
 type SiteShellContextValue = {
+  openContact: () => void
   setSimulation: (active: boolean) => void
   setTitleCount: (count: number | null) => void
   registerHandlers: (handlers: ShellHandlers) => () => void
@@ -53,6 +54,7 @@ function makeSeeds(count: number): string[] {
 }
 
 const SiteShellContext = createContext<SiteShellContextValue>({
+  openContact: () => {},
   setSimulation: () => {},
   setTitleCount: () => {},
   registerHandlers: () => () => {},
@@ -62,10 +64,18 @@ export function useSiteShell() {
   return useContext(SiteShellContext)
 }
 
-/** The wash and top bar stay mounted when switching between home and studio. */
-export function SiteShell({ children }: { children: ReactNode }) {
+export function SiteShell({ children, fallback = false }: { children: ReactNode; fallback?: boolean }) {
   const pathname = usePathname()
-  const shared = pathname === "/" || pathname === "/studio"
+  const shared = pathname === "/" || pathname === "/studio" || pathname === ESTIMATE_PATH ||
+    pathname === "/thoughts" || pathname.startsWith("/thoughts/")
+  // A missing thought already has the layout's header and wash. For unknown
+  // paths the not-found boundary supplies them itself.
+  if (fallback && shared) return children
+  return <SiteFrame pathname={pathname} shared={shared || fallback}>{children}</SiteFrame>
+}
+
+/** The wash and top bar stay mounted when switching between home and studio. */
+function SiteFrame({ children, pathname, shared }: { children: ReactNode; pathname: string; shared: boolean }) {
   const onHome = pathname === "/"
   const reduced = useReducedMotion()
 
@@ -178,8 +188,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }, [])
 
   const contextValue = useMemo<SiteShellContextValue>(
-    () => ({ setSimulation, setTitleCount, registerHandlers }),
-    [setTitleCount, registerHandlers],
+    () => ({ openContact: handleContact, setSimulation, setTitleCount, registerHandlers }),
+    [handleContact, setTitleCount, registerHandlers],
   )
 
   // While it types, the visible letters are hidden from assistive tech and the

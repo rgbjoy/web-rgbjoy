@@ -457,11 +457,16 @@
   outline-offset: 2px;
 }
 
-/* The studio link, as a pill. */
+.introLinks {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
-  margin-top: 28px;
   padding: 8px 16px 9px;
   border: 1px solid currentColor;
   border-radius: 999px;
@@ -969,8 +974,11 @@
     font-size: 17px;
   }
 
-  .pill {
+  .introLinks {
     margin-top: 22px;
+  }
+
+  .pill {
     font-size: 14px;
   }
 

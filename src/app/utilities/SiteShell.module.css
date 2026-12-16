@@ -5,12 +5,13 @@
   --font-label: var(--font-geist-mono), ui-monospace, monospace;
   --font-display: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
   --lockup-h: 76px;
+  --shell-top: 40px;
   position: relative;
   z-index: 1;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: 40px;
+  padding-top: var(--shell-top);
   pointer-events: none;
 }
 
@@ -70,6 +71,6 @@
 @media (max-width: 640px) {
   .shell {
     --lockup-h: 64px;
-    padding-top: 64px;
+    --shell-top: 64px;
   }
 }

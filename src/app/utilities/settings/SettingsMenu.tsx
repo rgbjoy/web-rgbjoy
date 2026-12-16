@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useRef, useState } from "react"
 
+import { useInfo } from "../PortfolioProvider"
 import { setMotion, useMotion } from "./useSettings"
 import styles from "./SettingsMenu.module.css"
 
@@ -18,6 +19,7 @@ export function SettingsMenu({
   onAiPrompt: () => void
 }) {
   const motion = useMotion()
+  const { hasThoughts } = useInfo()
   const pathname = usePathname()
   const inStudio = pathname === "/studio"
   const [open, setOpen] = useState(false)
@@ -59,7 +61,6 @@ export function SettingsMenu({
             openingPromptRef.current = false
           }}
         >
-          {/* The studio page's only way in: it isn't listed anywhere else. */}
           <DropdownMenu.Item className={styles.item} asChild>
             <Link
               href={inStudio ? "/" : "/studio"}
@@ -69,6 +70,16 @@ export function SettingsMenu({
               {inStudio ? "home" : "studio"}
             </Link>
           </DropdownMenu.Item>
+
+          {hasThoughts && (
+            <DropdownMenu.Item className={styles.item} asChild>
+              <Link href="/thoughts" prefetch={false} aria-current={pathname === "/thoughts" ? "page" : undefined}
+                onClickCapture={() => setOpen(false)}>
+                <span className={styles.mark} aria-hidden="true" />
+                thoughts
+              </Link>
+            </DropdownMenu.Item>
+          )}
 
           <DropdownMenu.Item className={styles.item} onSelect={onSearch}>
             <span className={styles.mark} aria-hidden="true" />

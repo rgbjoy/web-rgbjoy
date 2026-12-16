@@ -1,3 +1,8 @@
+## Site design
+
+Read the [rgbjoy.com brand guide](BRAND.md) before changing the site's UI.
+Check button labels for optical centering, especially the Studio contact button.
+
 ## Physics (Box3D)
 
 **Always use [box3d.js](https://github.com/isaac-mason/box3d.js) for 3D rigid-body physics in this repo.**

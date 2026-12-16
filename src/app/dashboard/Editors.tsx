@@ -20,7 +20,7 @@ export async function saveRecord(body: unknown) {
   const data = await response.json() as { error?: string }
   if (!response.ok) throw new Error(data.error || 'Could not save.')
 }
-function TabForm({ children, submit, saved, changeKey, processing = false }: { changeKey: string; children: ReactNode; submit: (data: FormData) => Promise<void>; saved: () => void; processing?: boolean }) {
+export function TabForm({ children, submit, saved, changeKey, processing = false }: { changeKey: string; children: ReactNode; submit: (data: FormData) => Promise<void>; saved: () => void; processing?: boolean }) {
   const id = useId()
   const [savedKey, setSavedKey] = useState(changeKey)
   const dirty = changeKey !== savedKey

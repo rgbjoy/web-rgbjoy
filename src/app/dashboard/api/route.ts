@@ -3,6 +3,7 @@ import { isProjectPlatform, normalizeProjectPlatforms, type ProjectPlatform } fr
 import { env } from 'cloudflare:workers'
 import { getSettings } from '../../server/content'
 import { authorizeDashboard } from '../../server/dashboard-auth'
+import { readDrafts, writeThought } from '../../server/thoughts'
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers })
@@ -17,6 +18,11 @@ function parsePlatformsInput(value: unknown, message: string): ProjectPlatform[]
 
 export async function GET(request: Request) {
   if (!await authorizeDashboard(request)) return json({ error: 'Sign in to manage this site.' }, 401)
+  const params = new URL(request.url).searchParams
+  if (params.get('section') === 'thoughts') {
+    const result = await readDrafts(params.get('id'))
+    return result ? json(result) : json({ error: 'Thought not found.' }, 404)
+  }
   return json({ ...await getSettings() })
 }
 
@@ -46,6 +52,11 @@ export async function POST(request: Request) {
     return value.trim()
   }
   try {
+    if (body.type === 'thought') {
+      const result = await writeThought(body)
+      return result ? json(result, body.id === null ? 201 : 200)
+        : json({ error: 'This thought changed elsewhere. Copy your edits and reload before trying again.' }, 409)
+    }
     if (body.type === 'projects') {
       if (!Array.isArray(body.projects) || body.projects.length > 500) return json({ error: 'Invalid projects list.' }, 400)
       const ids = new Set<string>()

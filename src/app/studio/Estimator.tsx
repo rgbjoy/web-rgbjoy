@@ -1,13 +1,11 @@
 "use client"
 
 import { ArrowDown, ChevronUp } from "lucide-react"
-import Image from "next/image"
+import Link from "next/link"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
-import { SITE } from "../data/site"
 import { ContactDialog } from "../utilities/contact/ContactDialog"
 import { useReducedMotion } from "../utilities/settings/useSettings"
-import { useSiteShell } from "../utilities/SiteShell"
 import {
   CARE_PLANS,
   confirmedOnly,
@@ -29,39 +27,18 @@ import {
   type Step,
 } from "./pricing"
 import styles from "./page.module.css"
-import { DETAILS, PROCESS } from "./content"
-import { useSectionReveal } from "./useSectionReveal"
-
-/** Tom, cut out on a transparent ground, beside the part where he says who he is. Width and height are the file's own. */
-const PORTRAIT = {
-  src: "/portrait.webp",
-  alt: "Tom Fletcher",
-  width: 452,
-  height: 365,
-}
 
 /** What the size question counts, since page count is the wrong measure. */
 const SIZE_HINTS = {
   layouts:
-    "Count the different kinds of page, not the pages. A home page, a services page and a contact page are three layouts. Fifty blog posts or a dozen team bios share one layout each.",
-  screens: "Each different screen someone moves through, like sign in, a dashboard, a list, a detail view and settings.",
+    "Count unique layouts. Fifty posts with the same design count as one.",
+  screens: "Count each distinct screen, like sign-in, a dashboard, or settings.",
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0")
 
 /** What an option adds; nothing to show for one that adds nothing. */
 const plus = (price: Range) => (price[1] === 0 ? undefined : `+${formatRange(price)}`)
-
-/** Same shape as the index's section headings: name, a rule, a number. */
-function SectionHeading({ id, index, children }: { id: string; index: number; children: ReactNode }) {
-  return (
-    <h2 id={id} className={styles.heading}>
-      <span className={styles.headingName}>{children}</span>
-      <span className={styles.headingRule} aria-hidden="true" />
-      <span className={styles.headingIndex}>{pad2(index)}</span>
-    </h2>
-  )
-}
 
 /** A native radio or checkbox, hidden behind a row that shows its state. */
 function Choice({
@@ -144,9 +121,9 @@ function Question({
     >
       <div className={styles.questionHeader}>
         <span className={styles.questionIndex}>{pad2(index)}</span>
-        <h3 id={titleId} className={styles.questionTitle}>
+        <h2 id={titleId} className={styles.questionTitle}>
           {title}
-        </h3>
+        </h2>
         {state === "done" && (
           <>
             <span className={styles.questionAnswer}>{answer}</span>
@@ -183,26 +160,15 @@ export function Estimator() {
   const [selection, setSelection] = useState<Selection>(DEFAULT_SELECTION)
   const [confirmed, setConfirmed] = useState<ReadonlySet<Step>>(() => new Set())
   const [editing, setEditing] = useState<Step | null>(null)
-  const [contactOpen, setContactOpen] = useState(false)
-  const { registerHandlers } = useSiteShell()
-
-  useEffect(
-    () => registerHandlers({ onContact: () => setContactOpen(true) }),
-    [registerHandlers],
-  )
+  const [contact, setContact] = useState(false)
   /** Whether the summary is on screen or scrolled past, so the pinned total pointing down at it can step aside. */
   const [summaryReached, setSummaryReached] = useState(false)
   /** Narrow screens only: the pinned total enlarged in place, so the breakdown can be read without leaving the question in hand. */
   const [peekOpen, setPeekOpen] = useState(false)
   const peekToggle = useRef<HTMLButtonElement>(null)
   const reducedMotion = useReducedMotion()
-  const pageRef = useRef<HTMLDivElement>(null)
-  useSectionReveal(pageRef, reducedMotion)
   const sections = useRef(new Map<Step, HTMLElement>())
   const summaryRef = useRef<HTMLElement>(null)
-  const estimateRef = useRef<HTMLElement>(null)
-  /** The estimate sits at the bottom now, so the pinned total waits until it's on screen. */
-  const [estimateInView, setEstimateInView] = useState(false)
   /** Set by confirming or reopening, so what opens next takes focus — but not on first load. */
   const moved = useRef(false)
 
@@ -258,15 +224,7 @@ export function Estimator() {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
-    const section = estimateRef.current
-    if (!section) return
-    const observer = new IntersectionObserver(([entry]) => setEstimateInView(entry.isIntersecting))
-    observer.observe(section)
-    return () => observer.disconnect()
-  }, [])
-
-  const peekAway = summaryReached || !estimateInView
+  const peekAway = summaryReached || !priced
 
   const set = (changes: Partial<Selection>) => setSelection((current) => ({ ...current, ...changes }))
   const toggleFeature = (id: string) =>
@@ -388,7 +346,7 @@ export function Estimator() {
                 checked={!selection.rush}
                 onChange={() => set({ rush: false })}
                 label="No rush"
-                description="Booked in at a steady pace, with room for feedback between steps."
+                description="Time for feedback at each step."
               />
               <Choice
                 type="radio"
@@ -396,7 +354,7 @@ export function Estimator() {
                 checked={selection.rush}
                 onChange={() => set({ rush: true })}
                 label="Need it soon"
-                description="A compressed schedule, with your project moved to the front of the line."
+                description="Priority scheduling."
                 aside={`+${Math.round((RUSH.price - 1) * 100)}%`}
               />
             </>
@@ -405,7 +363,7 @@ export function Estimator() {
       case "care":
         return {
           title: "hosting & care",
-          hint: "After launch, I host it and keep it running. Domain, DNS, SSL and email records are set up in every build.",
+          hint: "Every build includes domain, DNS, SSL, and email setup.",
           answer: plan.monthly ? `${plan.label}, ${formatPrice(plan.monthly)}/mo` : plan.label,
           body: CARE_PLANS.map((item) => (
             <Choice
@@ -460,153 +418,68 @@ export function Estimator() {
   )
 
   return (
-    <div ref={pageRef} className={styles.page}>
-      <header className={styles.hero}>
-        <h1 className={styles.title}>A studio for the new AI era ahead.</h1>
-        <p className={styles.lead}>
-          RGBJOY is me, Tom Fletcher, a designer and engineer who builds with AI, without the slop. I build what
-          you actually need, ready for how people are starting to use the web.{" "}
-          <a href="#estimate">Price yours at the bottom</a>.
-        </p>
+    <main className={styles.page}>
+      <header className={styles.estimateHeader}>
+        <Link href="/studio">← Back to studio</Link>
+        <h1 className={styles.title}>Get a website estimate</h1>
+        <p>See a price range and timeline.</p>
       </header>
 
-      <section className={styles.section} aria-labelledby="without-the-slop">
-        <SectionHeading id="without-the-slop" index={1}>
-          ai, without the slop
-        </SectionHeading>
-        <div className={styles.about}>
-          <div className={styles.prose}>
-            <p>
-              Anyone can prompt a website into existence now. It looks fine in the demo, then the details start to
-              fall apart, the art is AI that nobody asked for, and the whole thing feels generic.
-            </p>
-            <p>
-              I use AI tools every day, and they let one person do what used to take a team. But they&rsquo;re tools,
-              not the author. I decide what gets built, read every line before it ships, and test it the way your
-              customers will use it.
-            </p>
-            <p>
-              More people now ask an assistant about a business instead of clicking through its menu. I build sites
-              that read well to both.
-            </p>
-            <p className={styles.proseClose}>
-              <mark>The speed comes from the tools. The judgment and the care come from me.</mark>
-            </p>
-          </div>
-          <figure className={styles.portrait}>
-            <Image
-              className={styles.portraitImage}
-              src={PORTRAIT.src}
-              alt={PORTRAIT.alt}
-              width={PORTRAIT.width}
-              height={PORTRAIT.height}
-              sizes="(max-width: 860px) 200px, 280px"
-            />
-            <figcaption className={styles.portraitCaption}>{SITE.author}</figcaption>
-          </figure>
-        </div>
-      </section>
+      <div className={styles.columns}>
+        <form className={styles.questions} onSubmit={(event) => event.preventDefault()}>
+          {steps.map((step, index) => {
+            const { title, hint, answer, canConfirm = true, body } = question(step)
+            return (
+              <Question
+                key={step}
+                id={step}
+                index={index + 1}
+                title={title}
+                hint={hint}
+                state={step === active ? "open" : confirmed.has(step) ? "done" : "upcoming"}
+                answer={answer}
+                canConfirm={canConfirm}
+                onConfirm={() => confirm(step)}
+                onReopen={() => reopen(step)}
+                sectionRef={(node) => {
+                  if (node) sections.current.set(step, node)
+                  else sections.current.delete(step)
+                }}
+              >
+                {body}
+              </Question>
+            )
+          })}
+        </form>
 
-      <section className={styles.section} aria-labelledby="the-details">
-        <SectionHeading id="the-details" index={2}>
-          the details
-        </SectionHeading>
-        <p className={styles.intro}>Every build includes the things that only get noticed when they&rsquo;re missing.</p>
-        <ul className={styles.details}>
-          {DETAILS.map((detail) => (
-            <li key={detail.title} className={styles.detail}>
-              <h3 className={styles.detailTitle}>{detail.title}</h3>
-              <p className={styles.detailText}>{detail.text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <aside id="summary" ref={summaryRef} className={styles.summary} aria-label="Your estimate">
+          <p className={styles.summaryLabel}>
+            {complete ? "estimated build" : `${settled} of ${steps.length} confirmed`}
+          </p>
+          <p className={styles.total} aria-live="polite">
+            {priced ? formatRange(result.price) : "—"}
+          </p>
+          <p className={styles.weeks}>
+            {priced ? `about ${formatWeeks(result.weeks)}` : "Pick what we're building to start."}
+          </p>
 
-      <section className={styles.section} aria-labelledby="every-step">
-        <SectionHeading id="every-step" index={3}>
-          every step of the way
-        </SectionHeading>
-        <p className={styles.intro}>
-          From the first call to years after launch, you deal with one person who knows your site inside out.
-        </p>
-        <ol className={styles.process}>
-          {PROCESS.map((step, index) => (
-            <li key={step.title} className={styles.processStep}>
-              <span className={styles.processIndex}>{pad2(index + 1)}</span>
-              <h3 className={styles.processTitle}>{step.title}</h3>
-              <p className={styles.processText}>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+          {detailLines}
 
-      <section ref={estimateRef} className={styles.section} aria-labelledby="estimate">
-        {/* Not a numbered section like the three above: the page's ask, in the display face. */}
-        <h2 id="estimate" className={styles.estimateTitle}>
-          Get an estimate
-        </h2>
-        <p className={styles.intro}>
-          Pick what you need and you&rsquo;ll have an honest range in a minute, then send it over with a note. Or
-          just email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
-        </p>
+          <p className={styles.note}>
+            I’ll confirm a fixed price after a free call.
+          </p>
 
-        <div className={styles.columns}>
-          <form className={styles.questions} onSubmit={(event) => event.preventDefault()}>
-            {steps.map((step, index) => {
-              const { title, hint, answer, canConfirm = true, body } = question(step)
-              return (
-                <Question
-                  key={step}
-                  id={step}
-                  index={index + 1}
-                  title={title}
-                  hint={hint}
-                  state={step === active ? "open" : confirmed.has(step) ? "done" : "upcoming"}
-                  answer={answer}
-                  canConfirm={canConfirm}
-                  onConfirm={() => confirm(step)}
-                  onReopen={() => reopen(step)}
-                  sectionRef={(node) => {
-                    if (node) sections.current.set(step, node)
-                    else sections.current.delete(step)
-                  }}
-                >
-                  {body}
-                </Question>
-              )
-            })}
-          </form>
-
-          <aside id="summary" ref={summaryRef} className={styles.summary} aria-label="Your estimate">
-            <p className={styles.summaryLabel}>
-              {complete ? "estimated build" : `${settled} of ${steps.length} confirmed`}
-            </p>
-            <p className={styles.total} aria-live="polite">
-              {priced ? formatRange(result.price) : "—"}
-            </p>
-            <p className={styles.weeks}>
-              {priced ? `about ${formatWeeks(result.weeks)}` : "Pick what we're building to start."}
-            </p>
-
-            {detailLines}
-
-            <p className={styles.note}>
-              A starting range, not a quote. After a short call, you get a fixed price in writing.
-            </p>
-
-            <button
-              type="button"
-              className={`${styles.cta} ${complete ? styles.ctaReady : ""}`}
-              disabled={!complete}
-              onClick={() => setContactOpen(true)}
-            >
-              send this to tom
-            </button>
-            {!complete && <p className={styles.ctaHint}>Confirm every step to send it.</p>}
-          </aside>
-        </div>
-      </section>
-
+          <button
+            type="button"
+            className={`${styles.cta} ${complete ? styles.ctaReady : ""}`}
+            disabled={!complete}
+            onClick={() => setContact(true)}
+          >
+            send this to tom
+          </button>
+          {!complete && <p className={styles.ctaHint}>Confirm every step to send it.</p>}
+        </aside>
+      </div>
 
       {/* Narrow screens put the summary below every question; this keeps the total in view on the way down,
           and enlarges in place so the breakdown can be checked without losing the question in hand. */}
@@ -651,7 +524,7 @@ export function Estimator() {
                     className={styles.peekSend}
                     onClick={() => {
                       setPeekOpen(false)
-                      setContactOpen(true)
+                      setContact(true)
                     }}
                   >
                     send this to tom
@@ -664,8 +537,8 @@ export function Estimator() {
       </div>
 
       <ContactDialog
-        open={contactOpen}
-        onOpenChange={setContactOpen}
+        open={contact}
+        onOpenChange={setContact}
         attachment={
           complete
             ? {
@@ -681,6 +554,6 @@ export function Estimator() {
             : undefined
         }
       />
-    </div>
+    </main>
   )
 }

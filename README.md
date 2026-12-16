@@ -1,22 +1,44 @@
 # rgbjoy.com
 
-Personal site for Tom Fletcher — an index of client work, shader and 3D
-experiments, and links — an endless, looping list over a drifting pastel wash.
+Personal site for Tom Fletcher, a former software engineer turned AI agent
+prompter and consultant. The Studio page covers consulting and web projects.
+The index loops through client work, shader and 3D experiments, and links.
 
 [vinext](https://github.com/cloudflare/vinext) (Next.js App Router APIs on Vite),
 React 19, TypeScript, and Bun. Deployment uses Cloudflare Workers and Wrangler.
 
 ## Content and dashboard
 
-The dashboard has three sections:
+Run `bun run db:migrate:local` before starting `dev` in Scriptlet. The dashboard
+at [localhost:3000/dashboard](http://localhost:3000/dashboard) has five sections.
 
-- **Info:** one Lexical rich-text bio with paragraphs, bold, italic, and links, plus a toggle for the floating “Available for new work” contact button. Visitors can dismiss that button for the current browser session. Use a contact link to open the contact form. Existing copy is imported when opening the editor; the stored owner name and delivery email are preserved.
-- **Projects:** add, edit, hide, and delete full project records, including their
+- **Info** lets you edit the bio with paragraphs, bold, italic, and links, and toggle the floating “Available for consulting” link to the Studio page. Use a contact link in the bio to open the contact form. The editor preserves the stored owner name and delivery email.
+- **[Studio](http://localhost:3000/dashboard/studio)** edits the headline, introduction, contact button, five services, and portrait. Line breaks in the headline and introduction carry through to the page. Preview the portrait crop or restore the original before saving.
+- **Projects** lets you add, edit, hide, and delete project records, including their
   URL, year/status, platforms (Web, macOS, iOS), description, and technology list.
-- **SEO:** one title and description used across the entire site, plus a site
+- **Thoughts** lets you write, preview and publish posts at [/dashboard/thoughts](http://localhost:3000/dashboard/thoughts).
+- **SEO** sets the default title and description, plus a site
   icon and social-card image.
 
-D1 is the source of truth for project records, Info, shared SEO, and current
+**Save changes** publishes Studio edits to `/studio`, `/llms.txt`, and `/prompt.md`
+together. The website estimator and prices stay separate. Migration
+`0011_studio.sql` stores the copy and current R2 portrait version in D1.
+Until the first save, the page uses its original copy and portrait.
+
+Choose **New thought** to start writing. Drafts save privately after a short
+pause. **Save draft** saves immediately. Add a title and body to enable
+**Publish**. Use **View post** to open the public page and **Copy link** to
+share it. The archive at `/thoughts` lists published posts newest first.
+The archive and its links appear only while at least one post is published.
+
+Editing a published post leaves its public copy untouched until **Publish
+changes**. The original link stays the same through title changes.
+**Unpublish** removes the public page and keeps the working draft. Only
+unpublished drafts can be deleted. Migration `0009_thoughts.sql` separates
+the working copy from the public snapshot. Public pages, link previews and
+the sitemap query the `published_thoughts` view directly.
+
+D1 is the source of truth for thoughts, project records, Info, Studio, shared SEO, and current
 media versions. Migration
 `0002_projects_and_info.sql` imports the original nine projects and profile,
 preserving previous project overrides. New deployments never re-seed or restore
@@ -153,10 +175,9 @@ All discovery content comes from the same authored arrays as the homepage:
   sitemap includes local pages only. Person, WebSite, and directory JSON-LD
   describe the identity and portfolio for crawlers.
 
-There is no authentication, database, external-site scraping, or model API
-dependency. Unpublished details stay unknown. Edit `src/app/data/` and deploy
-to update the directory and API together. Run `test:discovery` in Scriptlet
-for the discovery contract checks; use `dev` to preview locally.
+The public catalog covers projects and experiments. Private drafts are only
+available through the authenticated dashboard API. Run `test` in Scriptlet
+for the discovery and publishing checks and `dev` to preview locally.
 
 This is a public HTTP API, not an MCP server. MCP clients need an explicitly
 configured MCP connection; ordinary ChatGPT search discovery relies on public

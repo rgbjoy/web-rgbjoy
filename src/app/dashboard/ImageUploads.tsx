@@ -1,7 +1,13 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { IMAGE_VARIANTS, mediaUrl, type MediaKind, type SiteMedia } from '../data/media'
+import { IMAGE_VARIANTS, mediaUrl, portraitUrl, type MediaKind, type SiteMedia } from '../data/media'
 import styles from './dashboard.module.css'
+
+const labels = {
+  icon: { name: 'Site icon', choose: 'icon', hint: 'Upload a square image. Favicon and Apple-touch sizes are created automatically.', style: styles.iconPreview },
+  social: { name: 'Social card', choose: 'social image', hint: 'Used when a page is shared. Preview the center crop before saving.', style: styles.socialPreview },
+  portrait: { name: 'Portrait', choose: 'portrait', hint: 'PNG, JPEG, or WebP up to 10 MB. Preview the center crop before saving.', style: styles.portraitPreview },
+}
 
 async function resize(file: File, kind: MediaKind) {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error('Choose a PNG, JPEG, or WebP under 10 MB.')
@@ -32,7 +38,10 @@ export default function ImageUpload({ kind, current, onChange, onBusy }: { kind:
   const [message, setMessage] = useState('')
   const selection = useRef(0)
   useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.preview) }, [pending])
-  const currentUrl = current ? mediaUrl(current.version, IMAGE_VARIANTS[kind][0].file) : kind === 'icon' ? '/default-icon.png' : undefined
+  const { name, choose: fileLabel, hint, style } = labels[kind]
+  const variant = IMAGE_VARIANTS[kind][0]
+  const currentUrl = kind === 'portrait' ? portraitUrl(current?.version ?? null)
+    : current ? mediaUrl(current.version, variant.file) : kind === 'icon' ? '/default-icon.png' : undefined
   async function choose(file?: File) {
     if (!file) return
     const token = ++selection.current
@@ -45,11 +54,12 @@ export default function ImageUpload({ kind, current, onChange, onBusy }: { kind:
   }
   const src = pending?.preview || currentUrl
   return <section className={styles.imageUpload}>
-    <h3>{kind === 'icon' ? 'Site icon · 512×512' : 'Social card · 1200×630'}</h3>
-    <p>{kind === 'icon' ? 'Upload a square image. Favicon and Apple-touch sizes are created automatically.' : 'Used when a page is shared. Images are center-cropped to fit; preview before saving.'}</p>
-    {src && <img className={kind === 'icon' ? styles.iconPreview : styles.socialPreview} src={src} alt={kind === 'icon' ? 'Site icon preview' : 'Social card preview'} /> /* eslint-disable-line @next/next/no-img-element */}
-    <label>Choose {kind === 'icon' ? 'icon' : 'social image'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => { void choose(event.target.files?.[0]); event.target.value = '' }} /></label>
+    <h3>{name} · {variant.width}×{variant.height}</h3>
+    <p>{hint}</p>
+    {src && <img className={style} src={src} alt={name + ' preview'} /> /* eslint-disable-line @next/next/no-img-element */}
+    <label>Choose {fileLabel}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => { void choose(event.target.files?.[0]); event.target.value = '' }} /></label>
+    {pending && <button type="button" onClick={() => { setPending(null); onChange(undefined) }}>Undo selection</button>}
 
-    <p role="status">{busy && !pending ? 'Processing image…' : message}</p>
+    {(busy || message) && <p role="status">{busy ? 'Processing image…' : message}</p>}
   </section>
 }

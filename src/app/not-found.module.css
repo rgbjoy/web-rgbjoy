@@ -1,0 +1,58 @@
+.page {
+  --header-height: calc(var(--shell-top) + var(--lockup-h));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: calc(100vh - var(--header-height));
+  min-height: calc(100dvh - var(--header-height));
+  padding: 32px var(--gutter) min(var(--header-height), 14vh);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.page h1 {
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.code {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.04em;
+  margin-bottom: clamp(12px, 2.5vh, 24px);
+  font: 400 min(48vw, 39vh, 380px) / 0.8 var(--font-display);
+  letter-spacing: normal;
+}
+
+.code svg {
+  width: 0.65em;
+  height: 0.65em;
+  translate: 0 -0.02em;
+  rotate: -165deg;
+  transition: rotate 650ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.home {
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 20px;
+}
+
+/* Turn the smile right side up as the visitor heads home. */
+.page:has(.home:is(:hover, :focus-visible)) .code svg {
+  rotate: 0deg;
+}
+
+@media (max-height: 520px) {
+  .page { padding-block: 12px; gap: 12px; }
+  .code { font-size: min(48vw, 50vh - 70px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code svg { transition: none; }
+}

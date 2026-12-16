@@ -1,6 +1,6 @@
 import { PUBLIC_PROFILE, type CatalogEntry } from './catalog'
 import { PROJECT_PLATFORM_SHORT_LABELS } from './platforms'
-import { SITE } from './site'
+import { SITE, STUDIO_SEO } from './site'
 
 export const SITE_STRUCTURED_DATA = {
   '@context': 'https://schema.org',
@@ -9,6 +9,7 @@ export const SITE_STRUCTURED_DATA = {
       '@type': 'Person',
       '@id': `${SITE.url}/#person`,
       name: SITE.author,
+      jobTitle: SITE.role,
       alternateName: PUBLIC_PROFILE.alias,
       url: SITE.url,
       description: SITE.description,
@@ -19,7 +20,7 @@ export const SITE_STRUCTURED_DATA = {
       '@id': `${SITE.url}/#studio`,
       name: 'RGBJOY',
       url: `${SITE.url}/studio`,
-      description: 'A one-person design and development studio: websites designed, built, launched and looked after by Tom Fletcher.',
+      description: STUDIO_SEO.description,
       founder: { '@id': `${SITE.url}/#person` },
     },
     {
